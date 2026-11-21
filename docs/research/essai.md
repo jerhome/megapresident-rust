@@ -20,7 +20,7 @@ ADR 0002 et 0003.
 | `rng` traduit, 1 000 `rng_next` puis 2 000 × 3 tirages `rng_below`/`rng_range` sur 68000 | ✅ identiques au C |
 | Tests C de mega-president v4.1 sur PC avec `rng` en Rust (utilisé par 10 fichiers du cœur) | ✅ 139 893 vérifications, 0 échec |
 | ROM v4.1 complète avec `rng` en Rust | ✅ construite, démarre, démos jouables |
-| Captures de 4 démos, ROM C contre ROM hybride | 3 identiques ; démo 5 : 84 px d'écart, stables (voir points ouverts) |
+| Captures de 4 démos, ROM C contre ROM hybride | 3 identiques ; démo 5 : écart dû à un curseur animé (voir plus bas) |
 | Taille | `.text` de la ROM hybride plus petit de 3 828 octets : GCC intégrait `rng` à chaque appel |
 
 ## Pièges trouvés et corrections
@@ -45,10 +45,11 @@ ADR 0002 et 0003.
 
 ## Points ouverts (étape 2)
 
-- **Démo 5** (« Nouveau Premier ministre ») : 84 px d'écart, constants, sur une bande de 8 px à gauche (fond tramé).
-  Deux exécutions de la ROM C donnent 0 px d'écart ; les tirages aléatoires sont identiques sur 68000. Hypothèses :
-  phase d'une animation liée au temps d'exécution (les appels `rng` ne sont plus intégrés), ou dépendance à une
-  adresse. À trancher par comparaison de l'état en RAM, pas par capture.
+- ~~**Démo 5**~~ **Expliqué le 2026-11-22 : artefact de capture, pas un défaut de Rust.** La zone d'écart (8×8 px en
+  x=8, y=61) est un curseur animé. La même ROM 100 % C, capturée à 6 s puis à 6,3 s, y diffère déjà de 51 px ; une
+  ROM 100 % C où `rng` n'est pas intégré diffère de la ROM C normale (102 px) ; une ROM hybride reconstruite a donné
+  0 px contre la ROM C. Comme la capture tombe à un instant en secondes réelles, la phase de l'animation varie.
+  Conséquence : les captures ne prouvent pas l'égalité ; la comparaison d'état en RAM (partie de référence) le fait.
 - Vitesse : non mesurée. À faire sur un module de calcul (`budget`) avec `MP_DEBUG_PERF`.
 - `opt-level` `"s"` contre `"z"` : différence non mesurée sur un module aussi petit que `rng`.
 - `../mega-president` ou sous-module : l'essai a extrait le tag par `git archive v4.1`, sans toucher au dépôt ;
