@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = ["crates/mp-core", "crates/mp-ffi", "crates/mp-diff"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+mp-core = { path = "crates/mp-core" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.dev]
+panic = "abort"
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Profile used for the 68000 static library (ADR 0002).
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = false
+strip = false

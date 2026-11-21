@@ -1,0 +1,9 @@
+[package]
+name = "mp-core"
+description = "Mega President simulation core, translated from the C reference (no_std, safe)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

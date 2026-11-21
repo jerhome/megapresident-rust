@@ -1,0 +1,4 @@
+# Mandatory flags for the plain 68000 (ADR 0002, docs/research/essai.md).
+# build-std is passed on the command line (Makefile) so host builds stay normal.
+[target.m68k-unknown-none-elf]
+rustflags = ["-C", "target-cpu=M68000", "-C", "code-model=medium"]

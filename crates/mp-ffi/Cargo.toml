@@ -1,0 +1,15 @@
+[package]
+name = "mp-ffi"
+description = "C ABI of the Rust core, linked into the SGDK ROM (the only crate with unsafe code)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+mp-core.workspace = true
+
+[lints]
+workspace = true

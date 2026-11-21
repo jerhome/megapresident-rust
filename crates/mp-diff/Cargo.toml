@@ -1,0 +1,13 @@
+[package]
+name = "mp-diff"
+description = "Differential tests: the C reference (built with cc) against mp-core, on the host."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+mp-core.workspace = true
+
+[lints]
+workspace = true
