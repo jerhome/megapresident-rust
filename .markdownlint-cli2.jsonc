@@ -1,0 +1,8 @@
+{
+  // Conventions Markdown de ce repo : règles par défaut, lignes de 120 caractères au plus.
+  "config": {
+    "default": true,
+    "MD013": { "line_length": 120, "tables": false, "code_blocks": false }
+  },
+  "globs": ["*.md", "docs/**/*.md", "skills/**/*.md"]
+}
