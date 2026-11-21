@@ -46,6 +46,9 @@ Les sous-agents ne commitent jamais.
 | `triage` | échec → consignes par agent, finit par `ORDRE : …` ; lecture seule | Haiku | Sonnet : échec d'ABI ou écart différentiel |
 
 - Le changement ponctuel passe par le paramètre `model` au lancement, sans modifier la définition de l'agent.
+- **Fable 5.2** (2× le prix d'Opus) : modèle de base d'aucun agent. La session principale l'emploie ponctuellement,
+  à son jugement, quand le gain le justifie : typiquement un diagnostic resté bloqué en Opus (écart différentiel
+  inexpliqué, bug du générateur de code 68000). Chaque emploi est signalé à l'utilisateur, avec sa raison.
 - Traduction d'un module : `traducteur`, puis `differentiel` et `relecteur` en parallèle, puis `triage` si échec.
 - Boucle d'échec : celle de `../agents-home/docs/rust/CONVENTIONS.md` (au plus 3 cycles, puis l'utilisateur).
 - **3 agents simultanés au maximum** ; un 4e temporaire si le gain de temps le justifie, avec notification mobile
