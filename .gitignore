@@ -3,3 +3,6 @@ out/
 *.bin
 CLAUDE.local.md
 *.a
+__pycache__/
+# SGDK regenerates its boot files on every build.
+essai/rom/src/boot/
