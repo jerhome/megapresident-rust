@@ -1,0 +1,197 @@
+# Layout table of the structures shared with C (ADR 0003), for the 68000.
+# Updated by `python3 tools/layout/layout.py --update` from m68k-elf-gcc; by hand, edit only
+# the `rust` keys (Rust path of a structure, Rust name of a field) and the list of structures
+# (`--add NAME`). Everything else is the truth of GCC and is checked by `--check`.
+
+[source]
+tag = "v4.1"
+compiler = "m68k-elf-gcc (crosstool-NG 1.26.0) 13.2.0"
+cflags = "-m68000 -DSGDK_GCC -fms-extensions"
+
+[[struct]]
+c = "Rng"
+rust = "mp_core::rng::Rng"
+header = "sim/rng.h"
+size = 4
+align = 2
+fields = [
+    { c = "state", rust = "state", type = "u32", offset = 0, size = 4 },
+]
+
+[[struct]]
+c = "LawMask"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/sim_state.h"
+size = 8
+align = 2
+fields = [
+    { c = "w", rust = "w", type = "u32[2]", offset = 0, size = 8 },
+]
+
+[[struct]]
+c = "Effect"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/sim_state.h"
+size = 2
+align = 1
+fields = [
+    { c = "key", rust = "key", type = "u8", offset = 0, size = 1 },
+    { c = "value", rust = "value", type = "s8", offset = 1, size = 1 },
+]
+
+[[struct]]
+c = "PendingLaw"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/sim_state.h"
+size = 2
+align = 1
+fields = [
+    { c = "law", rust = "law", type = "u8", offset = 0, size = 1 },
+    { c = "turns_left", rust = "turns_left", type = "u8", offset = 1, size = 1 },
+]
+
+[[struct]]
+c = "Country"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/sim_state.h"
+size = 188
+align = 2
+fields = [
+    { c = "opinion", rust = "opinion", type = "s16[5]", offset = 0, size = 10 },
+    { c = "growth", rust = "growth", type = "s16", offset = 10, size = 2 },
+    { c = "unemployment", rust = "unemployment", type = "s16", offset = 12, size = 2 },
+    { c = "debt", rust = "debt", type = "s16", offset = 14, size = 2 },
+    { c = "pillars", rust = "pillars", type = "s16[6]", offset = 16, size = 12 },
+    { c = "pillars_start", rust = "pillars_start", type = "s16[6]", offset = 28, size = 12 },
+    { c = "unemployment_start", rust = "unemployment_start", type = "s16", offset = 40, size = 2 },
+    { c = "debt_start", rust = "debt_start", type = "s16", offset = 42, size = 2 },
+    { c = "debt_acc", rust = "debt_acc", type = "s16", offset = 44, size = 2 },
+    { c = "grace", rust = "grace", type = "s16", offset = 46, size = 2 },
+    { c = "acc_growth", rust = "acc_growth", type = "s16", offset = 48, size = 2 },
+    { c = "acc_unemp", rust = "acc_unemp", type = "s16", offset = 50, size = 2 },
+    { c = "acc_tension", rust = "acc_tension", type = "s16", offset = 52, size = 2 },
+    { c = "acc_opinion", rust = "acc_opinion", type = "s16[5]", offset = 54, size = 10 },
+    { c = "gauges", rust = "gauges", type = "u8[3]", offset = 64, size = 3 },
+    { c = "cp", rust = "cp", type = "u8", offset = 67, size = 1 },
+    { c = "turn", rust = "turn", type = "u8", offset = 68, size = 1 },
+    { c = "turns_per_year", rust = "turns_per_year", type = "u8", offset = 69, size = 1 },
+    { c = "orientation", rust = "orientation", type = "u8", offset = 70, size = 1 },
+    { c = "player_group", rust = "player_group", type = "u8", offset = 71, size = 1 },
+    { c = "relation", rust = "relation", type = "u8[5]", offset = 72, size = 5 },
+    { c = "relation_base", rust = "relation_base", type = "u8[5]", offset = 77, size = 5 },
+    { c = "seats", rust = "seats", type = "u16[5]", offset = 82, size = 10 },
+    { c = "laws_adopted", rust = "laws_adopted", type = "LawMask", offset = 92, size = 8 },
+    { c = "events_done", rust = "events_done", type = "u32", offset = 100, size = 4 },
+    { c = "last_event", rust = "last_event", type = "u8", offset = 104, size = 1 },
+    { c = "n_pending", rust = "n_pending", type = "u8", offset = 105, size = 1 },
+    { c = "pending", rust = "pending", type = "PendingLaw[8]", offset = 106, size = 16 },
+    { c = "pm", rust = "pm", type = "u8", offset = 122, size = 1 },
+    { c = "difficulty", rust = "difficulty", type = "u8", offset = 123, size = 1 },
+    { c = "mandate", rust = "mandate", type = "u8", offset = 124, size = 1 },
+    { c = "theme", rust = "theme", type = "u8", offset = 125, size = 1 },
+    { c = "budget", rust = "budget", type = "u8", offset = 126, size = 1 },
+    { c = "budget_done", rust = "budget_done", type = "u8", offset = 127, size = 1 },
+    { c = "art49_year", rust = "art49_year", type = "u8", offset = 128, size = 1 },
+    { c = "tv_turn", rust = "tv_turn", type = "u8", offset = 129, size = 1 },
+    { c = "tv_fatigue", rust = "tv_fatigue", type = "u8", offset = 130, size = 1 },
+    { c = "dissolve_turn", rust = "dissolve_turn", type = "u8", offset = 131, size = 1 },
+    { c = "impeach", rust = "impeach", type = "u8", offset = 132, size = 1 },
+    { c = "impeach_def", rust = "impeach_def", type = "u8", offset = 133, size = 1 },
+    { c = "impeach_cool", rust = "impeach_cool", type = "u8", offset = 134, size = 1 },
+    { c = "status", rust = "status", type = "u8", offset = 135, size = 1 },
+    { c = "censures", rust = "censures", type = "u8", offset = 136, size = 1 },
+    { c = "score_first", rust = "score_first", type = "u16", offset = 138, size = 2 },
+    { c = "events_done_hi", rust = "events_done_hi", type = "u32", offset = 140, size = 4 },
+    { c = "senate", rust = "senate", type = "u16[5]", offset = 144, size = 10 },
+    { c = "cohab", rust = "cohab", type = "u8", offset = 154, size = 1 },
+    { c = "cohab_group", rust = "cohab_group", type = "u8", offset = 155, size = 1 },
+    { c = "pm_prev", rust = "pm_prev", type = "u8", offset = 156, size = 1 },
+    { c = "referendum_done", rust = "referendum_done", type = "u8", offset = 157, size = 1 },
+    { c = "reshuffle_year", rust = "reshuffle_year", type = "u8", offset = 158, size = 1 },
+    { c = "grace_pm", rust = "grace_pm", type = "u8", offset = 159, size = 1 },
+    { c = "gov_laws", rust = "gov_laws", type = "u8", offset = 160, size = 1 },
+    { c = "cohabitations", rust = "cohabitations", type = "u8", offset = 161, size = 1 },
+    { c = "region_gap", rust = "region_gap", type = "s8[13]", offset = 162, size = 13 },
+    { c = "budget_lvl", rust = "budget_lvl", type = "s8[6]", offset = 175, size = 6 },
+    { c = "bud_amend_line", rust = "bud_amend_line", type = "u8", offset = 181, size = 1 },
+    { c = "bud_amend_from", rust = "bud_amend_from", type = "s8", offset = 182, size = 1 },
+    { c = "cohab_def_adj", rust = "cohab_def_adj", type = "s8", offset = 183, size = 1 },
+    { c = "rng", rust = "rng", type = "Rng", offset = 184, size = 4 },
+]
+
+[[struct]]
+c = "TurnReport"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/sim.h"
+size = 42
+align = 2
+fields = [
+    { c = "n_matured", rust = "n_matured", type = "u8", offset = 0, size = 1 },
+    { c = "matured", rust = "matured", type = "u8[8]", offset = 1, size = 8 },
+    { c = "cp_gain", rust = "cp_gain", type = "u8", offset = 9, size = 1 },
+    { c = "popularity_before", rust = "popularity_before", type = "s16", offset = 10, size = 2 },
+    { c = "popularity_after", rust = "popularity_after", type = "s16", offset = 12, size = 2 },
+    { c = "censure", rust = "censure", type = "u8", offset = 14, size = 1 },
+    { c = "censure_votes", rust = "censure_votes", type = "u16", offset = 16, size = 2 },
+    { c = "new_pm", rust = "new_pm", type = "u8", offset = 18, size = 1 },
+    { c = "impeach", rust = "impeach", type = "u8", offset = 19, size = 1 },
+    { c = "impeach_votes", rust = "impeach_votes", type = "u16", offset = 20, size = 2 },
+    { c = "budget_reconduit", rust = "budget_reconduit", type = "u8", offset = 22, size = 1 },
+    { c = "affair", rust = "affair", type = "u8", offset = 23, size = 1 },
+    { c = "impeach_senate_votes", rust = "impeach_senate_votes", type = "u16", offset = 24, size = 2 },
+    { c = "gov_law", rust = "gov_law", type = "u8", offset = 26, size = 1 },
+    { c = "budget_gov", rust = "budget_gov", type = "u8", offset = 27, size = 1 },
+    { c = "senate_renewed", rust = "senate_renewed", type = "u8", offset = 28, size = 1 },
+    { c = "senate_before", rust = "senate_before", type = "u16[5]", offset = 30, size = 10 },
+    { c = "senate_amend", rust = "senate_amend", type = "u8", offset = 40, size = 1 },
+]
+
+[[struct]]
+c = "ElectionResult"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/election.h"
+size = 24
+align = 2
+fields = [
+    { c = "cand", rust = "cand", type = "u8[5]", offset = 0, size = 5 },
+    { c = "round1", rust = "round1", type = "s16[5]", offset = 6, size = 10 },
+    { c = "finalist", rust = "finalist", type = "u8[2]", offset = 16, size = 2 },
+    { c = "round2", rust = "round2", type = "s16[2]", offset = 18, size = 4 },
+    { c = "elected", rust = "elected", type = "u8", offset = 22, size = 1 },
+]
+
+[[struct]]
+c = "LegislativeResult"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "sim/institutions.h"
+size = 28
+align = 2
+fields = [
+    { c = "seats_before", rust = "seats_before", type = "u16[5]", offset = 0, size = 10 },
+    { c = "seats_after", rust = "seats_after", type = "u16[5]", offset = 10, size = 10 },
+    { c = "bloc_before", rust = "bloc_before", type = "u16", offset = 20, size = 2 },
+    { c = "bloc_after", rust = "bloc_after", type = "u16", offset = 22, size = 2 },
+    { c = "majority", rust = "majority", type = "u8", offset = 24, size = 1 },
+    { c = "won", rust = "won", type = "u8", offset = 25, size = 1 },
+    { c = "cohab_started", rust = "cohab_started", type = "u8", offset = 26, size = 1 },
+    { c = "cohab_ended", rust = "cohab_ended", type = "u8", offset = 27, size = 1 },
+]
+
+[[struct]]
+c = "Game"
+# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+header = "game/game_state.h"
+size = 306
+align = 2
+fields = [
+    { c = "country", rust = "country", type = "Country", offset = 0, size = 188 },
+    { c = "report", rust = "report", type = "TurnReport", offset = 188, size = 42 },
+    { c = "event", rust = "event", type = "s16", offset = 230, size = 2 },
+    { c = "event_choice", rust = "event_choice", type = "s8", offset = 232, size = 1 },
+    { c = "laws_tried", rust = "laws_tried", type = "LawMask", offset = 234, size = 8 },
+    { c = "laws_adopted", rust = "laws_adopted", type = "LawMask", offset = 242, size = 8 },
+    { c = "election", rust = "election", type = "ElectionResult", offset = 250, size = 24 },
+    { c = "legislatives", rust = "legislatives", type = "LegislativeResult", offset = 274, size = 28 },
+    { c = "reelected", rust = "reelected", type = "u8", offset = 302, size = 1 },
+    { c = "score", rust = "score", type = "u16", offset = 304, size = 2 },
+]
