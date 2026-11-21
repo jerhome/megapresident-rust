@@ -58,5 +58,19 @@ Les sous-agents ne commitent jamais.
 
 ## Vérification
 
-Markdown : `npx --yes markdownlint-cli2@0.18.1` (config `.markdownlint-cli2.jsonc`). Les commandes Rust et ROM
-seront ajoutées ici à l'étape 2.
+Markdown : `npx --yes markdownlint-cli2@0.18.1` (config `.markdownlint-cli2.jsonc`).
+
+Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm) :
+
+- `make test` : `cargo fmt --check`, `clippy -D warnings`, `cargo test`.
+- `make test-hybrid` : tests C de la référence (extraite dans `out/ref`), modules traduits remplacés par Rust.
+- `make layout-check` : table de disposition conforme à GCC m68k, fichiers générés à jour (`tools/layout/README.md`).
+- `make core68k` : compilation 68000, retrait du code inutilisé et de `compiler_builtins`, scanner de `BRA.L`.
+- `make rom-c` / `make rom` : ROM 100 % C (`out/rom_c.bin`) / hybride (`out/rom.bin`, avec `layout_check.c`).
+- `make demos shots` : ROM de démo C et hybrides, captures BlastEm comparées. Les captures tombent en secondes
+  réelles : elles ne prouvent pas l'égalité (curseurs animés), seule la comparaison d'état le fait.
+- `make check` : test + test-hybrid + layout-check + core68k + rom. **Terminé = `make check` vert.**
+
+Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure
+partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.
+Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/research/mesures.md`.

@@ -15,7 +15,8 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
 - Options obligatoires de la cible : `-C target-cpu=M68000` (la cible vise le 68010 par défaut) et
   `-C code-model=medium` (sinon des références relatives 16 bits vers `.rodata` débordent dans la ROM).
 - `compiler_builtins` est **retiré de l'archive** avant l'édition de liens : ses alias utilisent `BRA.L`, une
-  instruction 68020. `__divsi3`, `__mulsi3`, `memcpy`… viennent de la libgcc et de la libmd de SGDK.
+  instruction 68020. `core` en contient aussi, dans des fonctions inutilisées : l'archive est réduite par
+  `ld -r --gc-sections` aux seules fonctions atteintes depuis les exports C (1,3 Mo → 10 Ko). `__divsi3`, `__mulsi3`, `memcpy`… viennent de la libgcc et de la libmd de SGDK.
 - Chaque archive passe un **scanner** (`objdump -m68000`) qui refuse tout branchement long `0x6xFF` et toute
   instruction que le 68000 ne décode pas.
 - Le cœur est compilé avec `-Zbuild-std=core` (sans `alloc` : pas de tas, comme en C), en `crate-type = "staticlib"`.

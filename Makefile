@@ -5,7 +5,9 @@
 #   make rom-c        100 % C ROM -> out/rom_c.bin           make rom   hybrid ROM -> out/rom.bin
 #   make demos        demo ROMs, C and hybrid (DEMOS, SCRIPT)  make shots  BlastEm captures + pixel comparison
 #   make test         fmt + clippy + cargo test               make test-hybrid  C tests with the Rust modules
-#   make check        test + test-hybrid + core68k + rom      make clean
+#   make layout-check layout table == GCC m68k, generated files up to date (tools/layout)
+#   make layout-update / layout-gen   refresh the table from GCC / regenerate the checks
+#   make check        test + test-hybrid + layout-check + core68k + rom      make clean
 
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
@@ -30,7 +32,7 @@ HOST_LIB  := target/release/libmp_ffi.a
 LIBMD     := /src/libmpcore.a /sgdk/lib/libmd.a
 SIM_FILES := $(foreach m,$(TRANSLATED),src/sim/$(m).c)
 
-.PHONY: ref core68k rom-c rom demos shots test test-hybrid check clean hybrid
+.PHONY: ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
 
 ref:
 	@want=$$(git -C $(REF_REPO) rev-parse '$(REF_TAG)^{commit}'); \
@@ -77,7 +79,16 @@ test-hybrid: ref
 	cargo build --release -p mp-ffi
 	scripts/test_hybrid.sh out/ref $(HOST_LIB) $(TRANSLATED)
 
-check: test test-hybrid core68k rom
+layout-check:
+	MP_SGDK_IMAGE=$(SGDK_IMAGE) python3 tools/layout/layout.py --check
+
+layout-update:
+	MP_SGDK_IMAGE=$(SGDK_IMAGE) python3 tools/layout/layout.py --update
+
+layout-gen:
+	python3 tools/layout/layout.py --gen
+
+check: test test-hybrid layout-check core68k rom
 
 clean:
 	rm -rf out
