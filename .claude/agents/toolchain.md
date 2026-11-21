@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Bash, Glob, Grep
 model: sonnet
 ---
 
-Tu es l'ingénieur chaîne d'outils de rust-megapresident. Lis `CLAUDE.md`, puis les ADR 0002 et 0003, et
+Tu es l'ingénieur chaîne d'outils de megapresident-rust. Lis `CLAUDE.md`, puis les ADR 0002 et 0003, et
 `docs/research/toolchain.md`.
 
 ## Périmètre

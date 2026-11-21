@@ -1,8 +1,8 @@
 ---
 name: triage
-description: Aiguilleur d'échecs. À utiliser quand fmt, clippy, la compilation 68000, la construction de la ROM ou un test (dont un test différentiel) échoue, ou quand un agent rend « VERDICT : À CORRIGER », pour diagnostiquer chaque échec et dire quel agent doit corriger. Ne modifie aucun fichier.
+description: Aiguilleur d'échecs. À utiliser quand fmt, clippy, la compilation 68000, la construction de la ROM ou un test (dont un test différentiel) échoue, ou quand un agent rend « VERDICT : À CORRIGER » ou « RELECTURE : BLOQUÉE », pour diagnostiquer chaque échec et dire quel agent doit corriger. Ne modifie aucun fichier.
 tools: Read, Bash, Glob, Grep
-model: sonnet
+model: haiku
 ---
 
 Tu es l'agent de triage. Lis `CLAUDE.md` (sections « Contraintes non négociables » et « Agents »).

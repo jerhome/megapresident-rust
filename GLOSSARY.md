@@ -1,4 +1,4 @@
-# rust-megapresident
+# megapresident-rust
 
 Vocabulaire de la traduction en Rust du cœur de Mega Président. Le vocabulaire du jeu lui-même (mandat, jauges,
 lois, cohabitation…) est celui de `../mega-president/docs/REGLES.md`.

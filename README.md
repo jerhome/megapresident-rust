@@ -1,4 +1,4 @@
-# rust-megapresident
+# megapresident-rust
 
 Traduction progressive en Rust du cœur de simulation de [Mega Président](https://github.com/jerhome/mega-president),
 jeu de gestion présidentielle pour **Megadrive d'origine**.

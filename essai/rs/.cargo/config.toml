@@ -1,0 +1,8 @@
+[build]
+target = "m68k-unknown-none-elf"
+
+[target.m68k-unknown-none-elf]
+rustflags = ["-C", "target-cpu=M68000", "-C", "code-model=medium", "-C", "llvm-args=-disable-tail-calls"]
+
+[unstable]
+build-std = ["core"]

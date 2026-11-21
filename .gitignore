@@ -2,3 +2,4 @@ target/
 out/
 *.bin
 CLAUDE.local.md
+*.a

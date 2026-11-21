@@ -1,6 +1,6 @@
 # ADR 0003 — Frontière FFI et disposition des structures partagées
 
-Statut : proposé (2026-11-21), ABI à vérifier par l'essai
+Statut : accepté (2026-11-21), après l'essai (`docs/research/essai.md`)
 
 ## Contexte
 
@@ -9,8 +9,9 @@ La coquille C manipule directement l'état du pays (`Country`, dans `sim/sim_sta
 disposition entre C et Rust casse donc à la fois l'affichage et les sauvegardes existantes.
 
 Sur 68000, GCC et LLVM annoncent la même disposition (gros-boutiste, entiers de 32 bits alignés sur 2 octets),
-et les arguments passent par la pile. L'appel croisé GCC ↔ LLVM n'est pourtant documenté nulle part pour cette
-cible : registres de retour (d0, ou a0 pour les pointeurs ?), registres préservés, structures passées par valeur.
+et les arguments passent par la pile. L'essai a mesuré l'appel croisé GCC ↔ LLVM : arguments sur la pile dans
+des emplacements de 4 octets, entiers rendus dans `d0`, disposition identique.
+Seule différence : **LLVM rend les pointeurs dans `a0`, GCC les attend dans `d0`.**
 
 ## Décision
 
@@ -20,7 +21,8 @@ cible : registres de retour (d0, ou a0 pour les pointeurs ?), registres préserv
   (`size_of`, `offset_of!`) et `_Static_assert` en C, générées à partir d'une même table par un outil du repo.
   Une vérification sur PC ne suffit pas : l'alignement y est différent.
 - La frontière n'utilise que des entiers, des pointeurs vers des structures `#[repr(C)]` et des pointeurs vers des
-  données constantes. **Aucune structure passée ou rendue par valeur**, aucun pointeur de fonction en premier jet.
+  données constantes. **Aucune fonction ne rend de pointeur** (on rend un indice, ou on remplit un paramètre de
+  sortie), aucune structure passée ou rendue par valeur, aucun pointeur de fonction en premier jet.
 - Tout le code `unsafe` vit dans un seul crate de frontière ; le reste du cœur est `forbid(unsafe_code)`, et chaque
   bloc `unsafe` porte un commentaire `// SAFETY:`.
 - Les noms des fonctions exportées restent ceux du C (`sim_*`, `rng_*`, `law_*`…) : la coquille ne change pas.

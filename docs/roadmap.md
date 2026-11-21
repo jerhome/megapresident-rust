@@ -4,7 +4,9 @@
 
 README, CLAUDE.md, glossaire, ADR 0001 à 0004, recherche sur la chaîne d'outils.
 
-## Étape 1 — Essai
+## Étape 1 — Essai ✅
+
+Fait le 2026-11-21 : viable. Résultats et pièges dans `docs/research/essai.md`.
 
 But : savoir si la chaîne d'outils Rust pour 68000 est utilisable avec SGDK. Terminé quand chaque point a un
 résultat mesuré, consigné dans `docs/research/essai.md`, et que les ADR 0002 et 0003 passent à « accepté » ou sont
@@ -22,6 +24,8 @@ révisés.
 repli sur un cœur Rust natif pour PC, base d'un futur Giga Président, avec les mêmes tests différentiels.
 
 ## Étape 2 — Socle
+
+Reprend aussi les points ouverts de l'essai (écart de la démo 5, mesure de vitesse, `opt-level`).
 
 Workspace Cargo (crates du cœur, de la frontière et des tests différentiels), outil de table de disposition
 (ADR 0003), banc de tests différentiels (ADR 0004), intégration au Makefile, partie de référence dans l'émulateur.
