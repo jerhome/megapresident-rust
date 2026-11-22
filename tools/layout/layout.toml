@@ -20,7 +20,7 @@ fields = [
 
 [[struct]]
 c = "LawMask"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim_state::LawMask"
 header = "sim/sim_state.h"
 size = 8
 align = 2
@@ -30,7 +30,7 @@ fields = [
 
 [[struct]]
 c = "Effect"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim_state::Effect"
 header = "sim/sim_state.h"
 size = 2
 align = 1
@@ -41,7 +41,7 @@ fields = [
 
 [[struct]]
 c = "PendingLaw"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim_state::PendingLaw"
 header = "sim/sim_state.h"
 size = 2
 align = 1
@@ -52,7 +52,7 @@ fields = [
 
 [[struct]]
 c = "Country"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim_state::Country"
 header = "sim/sim_state.h"
 size = 188
 align = 2
