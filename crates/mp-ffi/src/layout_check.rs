@@ -5,6 +5,10 @@
 use core::mem::{align_of, offset_of, size_of};
 
 use mp_core::rng::Rng;
+use mp_core::sim_state::Country;
+use mp_core::sim_state::Effect;
+use mp_core::sim_state::LawMask;
+use mp_core::sim_state::PendingLaw;
 
 const fn field_size<T, F>(_: fn(&T) -> &F) -> usize {
     size_of::<F>()
@@ -36,3 +40,80 @@ macro_rules! check_field {
 // Rng (sim/rng.h)
 check_struct!(Rng, 4, 2);
 check_field!(Rng, state, 0, 4);
+
+// LawMask (sim/sim_state.h)
+check_struct!(LawMask, 8, 2);
+check_field!(LawMask, w, 0, 8);
+
+// Effect (sim/sim_state.h)
+check_struct!(Effect, 2, 1);
+check_field!(Effect, key, 0, 1);
+check_field!(Effect, value, 1, 1);
+
+// PendingLaw (sim/sim_state.h)
+check_struct!(PendingLaw, 2, 1);
+check_field!(PendingLaw, law, 0, 1);
+check_field!(PendingLaw, turns_left, 1, 1);
+
+// Country (sim/sim_state.h)
+check_struct!(Country, 188, 2);
+check_field!(Country, opinion, 0, 10);
+check_field!(Country, growth, 10, 2);
+check_field!(Country, unemployment, 12, 2);
+check_field!(Country, debt, 14, 2);
+check_field!(Country, pillars, 16, 12);
+check_field!(Country, pillars_start, 28, 12);
+check_field!(Country, unemployment_start, 40, 2);
+check_field!(Country, debt_start, 42, 2);
+check_field!(Country, debt_acc, 44, 2);
+check_field!(Country, grace, 46, 2);
+check_field!(Country, acc_growth, 48, 2);
+check_field!(Country, acc_unemp, 50, 2);
+check_field!(Country, acc_tension, 52, 2);
+check_field!(Country, acc_opinion, 54, 10);
+check_field!(Country, gauges, 64, 3);
+check_field!(Country, cp, 67, 1);
+check_field!(Country, turn, 68, 1);
+check_field!(Country, turns_per_year, 69, 1);
+check_field!(Country, orientation, 70, 1);
+check_field!(Country, player_group, 71, 1);
+check_field!(Country, relation, 72, 5);
+check_field!(Country, relation_base, 77, 5);
+check_field!(Country, seats, 82, 10);
+check_field!(Country, laws_adopted, 92, 8);
+check_field!(Country, events_done, 100, 4);
+check_field!(Country, last_event, 104, 1);
+check_field!(Country, n_pending, 105, 1);
+check_field!(Country, pending, 106, 16);
+check_field!(Country, pm, 122, 1);
+check_field!(Country, difficulty, 123, 1);
+check_field!(Country, mandate, 124, 1);
+check_field!(Country, theme, 125, 1);
+check_field!(Country, budget, 126, 1);
+check_field!(Country, budget_done, 127, 1);
+check_field!(Country, art49_year, 128, 1);
+check_field!(Country, tv_turn, 129, 1);
+check_field!(Country, tv_fatigue, 130, 1);
+check_field!(Country, dissolve_turn, 131, 1);
+check_field!(Country, impeach, 132, 1);
+check_field!(Country, impeach_def, 133, 1);
+check_field!(Country, impeach_cool, 134, 1);
+check_field!(Country, status, 135, 1);
+check_field!(Country, censures, 136, 1);
+check_field!(Country, score_first, 138, 2);
+check_field!(Country, events_done_hi, 140, 4);
+check_field!(Country, senate, 144, 10);
+check_field!(Country, cohab, 154, 1);
+check_field!(Country, cohab_group, 155, 1);
+check_field!(Country, pm_prev, 156, 1);
+check_field!(Country, referendum_done, 157, 1);
+check_field!(Country, reshuffle_year, 158, 1);
+check_field!(Country, grace_pm, 159, 1);
+check_field!(Country, gov_laws, 160, 1);
+check_field!(Country, cohabitations, 161, 1);
+check_field!(Country, region_gap, 162, 13);
+check_field!(Country, budget_lvl, 175, 6);
+check_field!(Country, bud_amend_line, 181, 1);
+check_field!(Country, bud_amend_from, 182, 1);
+check_field!(Country, cohab_def_adj, 183, 1);
+check_field!(Country, rng, 184, 4);

@@ -2,7 +2,7 @@
 
 /// Reproducible pseudo-random generator. Layout shared with C (`Rng` in `sim/rng.h`).
 #[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Rng {
     pub state: u32,
 }

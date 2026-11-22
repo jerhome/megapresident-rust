@@ -21,21 +21,21 @@
 MP_STRUCT(Rng, 4, 2);
 MP_FIELD(Rng, state, 0, 4);
 
-/* LawMask (sim/sim_state.h), C only */
+/* LawMask (sim/sim_state.h), Rust mp_core::sim_state::LawMask */
 MP_STRUCT(LawMask, 8, 2);
 MP_FIELD(LawMask, w, 0, 8);
 
-/* Effect (sim/sim_state.h), C only */
+/* Effect (sim/sim_state.h), Rust mp_core::sim_state::Effect */
 MP_STRUCT(Effect, 2, 1);
 MP_FIELD(Effect, key, 0, 1);
 MP_FIELD(Effect, value, 1, 1);
 
-/* PendingLaw (sim/sim_state.h), C only */
+/* PendingLaw (sim/sim_state.h), Rust mp_core::sim_state::PendingLaw */
 MP_STRUCT(PendingLaw, 2, 1);
 MP_FIELD(PendingLaw, law, 0, 1);
 MP_FIELD(PendingLaw, turns_left, 1, 1);
 
-/* Country (sim/sim_state.h), C only */
+/* Country (sim/sim_state.h), Rust mp_core::sim_state::Country */
 MP_STRUCT(Country, 188, 2);
 MP_FIELD(Country, opinion, 0, 10);
 MP_FIELD(Country, growth, 10, 2);
