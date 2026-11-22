@@ -4,5 +4,6 @@
 #![forbid(unsafe_code)]
 
 pub mod effects;
+pub mod regions;
 pub mod rng;
 pub mod sim_state;

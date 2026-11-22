@@ -20,7 +20,7 @@ REF_REPO  ?= ../mega-president
 # Tree of the C reference used by the tests (override to run them against a modified copy: see CLAUDE.md).
 REF_DIR   ?= out/ref
 # Modules of src/sim/ translated to Rust (one module = src/sim/<name>.c).
-TRANSLATED := rng effects
+TRANSLATED := rng effects regions
 DEMOS     ?= 1 3 5 8
 SCRIPT    ?= w30 A w30 A w30 A
 SHOT_WAIT ?= 6

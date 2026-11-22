@@ -4,6 +4,7 @@
 #![allow(unsafe_code)]
 
 pub mod effects;
+pub mod regions;
 pub mod rng;
 
 // Layout of the shared structures, checked for the 68000 only (ADR 0003): generated from

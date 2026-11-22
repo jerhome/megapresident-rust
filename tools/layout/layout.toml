@@ -195,3 +195,16 @@ fields = [
     { c = "reelected", rust = "reelected", type = "u8", offset = 302, size = 1 },
     { c = "score", rust = "score", type = "u16", offset = 304, size = 2 },
 ]
+
+[[struct]]
+c = "RegionProfile"
+rust = "mp_core::regions::RegionProfile"
+header = "sim/regions.h"
+size = 14
+align = 2
+fields = [
+    { c = "weight", rust = "weight", type = "u8[5]", offset = 0, size = 5 },
+    { c = "sens", rust = "sens", type = "u8[6]", offset = 5, size = 6 },
+    { c = "sens_unemp", rust = "sens_unemp", type = "u8", offset = 11, size = 1 },
+    { c = "pop_share", rust = "pop_share", type = "u16", offset = 12, size = 2 },
+]

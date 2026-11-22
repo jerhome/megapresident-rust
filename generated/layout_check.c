@@ -6,6 +6,7 @@
 #include "game/game_state.h"
 #include "sim/election.h"
 #include "sim/institutions.h"
+#include "sim/regions.h"
 #include "sim/rng.h"
 #include "sim/sim.h"
 #include "sim/sim_state.h"
@@ -150,3 +151,10 @@ MP_FIELD(Game, election, 250, 24);
 MP_FIELD(Game, legislatives, 274, 28);
 MP_FIELD(Game, reelected, 302, 1);
 MP_FIELD(Game, score, 304, 2);
+
+/* RegionProfile (sim/regions.h), Rust mp_core::regions::RegionProfile */
+MP_STRUCT(RegionProfile, 14, 2);
+MP_FIELD(RegionProfile, weight, 0, 5);
+MP_FIELD(RegionProfile, sens, 5, 6);
+MP_FIELD(RegionProfile, sens_unemp, 11, 1);
+MP_FIELD(RegionProfile, pop_share, 12, 2);
