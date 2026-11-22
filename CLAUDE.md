@@ -31,6 +31,10 @@ Socle terminé (étape 2), palier 1 en cours (étape 3), essai « Rust → SGDK 
 - **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans le banc de test
   `mp-diff` (jamais lié à la ROM) ; un commentaire `// SAFETY:` par bloc.
 - **mega-president** : lecture seule depuis ce repo. Un besoin de changement côté C est décrit à l'utilisateur.
+- **Homogénéité** (objectif de l'utilisateur, 2026-11-22) : le maximum en Rust, le minimum de Python et de C, y
+  compris pour l'outillage (outils, générateurs, scripts, pilotes de test). Tout nouvel outil s'écrit en Rust
+  (`cargo xtask` ou crate dans `tools/`) ; un outil Python, C ou shell existant se réécrit en Rust quand on y touche
+  vraiment, ou dans un lot dédié. Exceptions justifiées par écrit : SGDK, démarrage, intermédiaires d'ABI.
 - Docs et rapports en français ; code, identifiants et commentaires en anglais.
 
 ## Environnement

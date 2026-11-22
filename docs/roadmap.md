@@ -48,6 +48,19 @@ ressources ; étape B, saisie, texte et écran d'aide en Rust dans la vraie ROM.
 est déclarée `u32` ; intermédiaire C seulement si une mesure l'impose. Critères : rendu identique sur image figée
 (nombre de VBlank, pas de secondes réelles), vitesse ≤ 125 % du C, taille ≤ 130 %.
 
+## En continu — Outillage en Rust (objectif d'homogénéité)
+
+Le minimum de Python et de C, y compris dans les outils. À réécrire en Rust, par ordre d'intérêt :
+
+1. `tools/layout/layout.py` (table de disposition) → outil Rust (lecture DWARF, ex. crate `gimli`).
+2. Le générateur de contenu de la référence (`tools/content/gen_content.py`) → générateur Rust, au palier 2.
+3. Le pilote de la partie de référence (`tests/partie/`, en C) → Rust quand tout le cœur sera traduit (le pilote
+   n'appelle que l'API du cœur).
+4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche.
+
+Les outils Python de la référence pour les graphismes, la musique et les voix (`tools/art`, `tools/music`…)
+restent utilisés tels quels tant que leurs sorties ne changent pas ; leur réécriture est à décider plus tard.
+
 ## Étape 4 — Palier 2 : la logique et les données
 
 `src/save/` hors `sram*.c` (sauvegardes, scores, réglages), la logique de `src/game/` hors appels SGDK,
