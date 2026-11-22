@@ -18,6 +18,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # rustup reads rust-toolchain.toml (pinned nightly, rust-src, rustfmt, clippy) on first use.
       - run: rustup show active-toolchain || rustup toolchain install
+      # mp-diff compiles the C reference (out/ref) in its build script.
+      - name: Clone the reference (public repository, full history for the tag)
+        run: git clone --quiet https://github.com/jerhome/mega-president.git ../mega-president
+      - run: make ref
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
@@ -31,3 +35,4 @@ jobs:
       - name: Clone the reference (public repository, full history for the tag)
         run: git clone --quiet https://github.com/jerhome/mega-president.git ../mega-president
       - run: make test-hybrid
+      - run: make partie
