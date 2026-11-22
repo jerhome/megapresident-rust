@@ -10,6 +10,15 @@ pub struct LawMask {
     pub w: [u32; 2],
 }
 
+/// `law_mask_get` (static inline in `sim/sim_state.h`): bit `id` of the mask, 0 if `id >= 64`.
+pub fn law_mask_get(m: &LawMask, id: u8) -> u8 {
+    if id < 64 {
+        ((m.w[(id >> 5) as usize] >> (id & 31)) & 1) as u8
+    } else {
+        0
+    }
+}
+
 /// An effect (key, value) in the readable units of contract section 3.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

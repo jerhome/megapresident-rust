@@ -4,6 +4,7 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
 use mp_core::sim_state::Country;
 use mp_core::sim_state::Effect;
@@ -117,3 +118,10 @@ check_field!(Country, bud_amend_line, 181, 1);
 check_field!(Country, bud_amend_from, 182, 1);
 check_field!(Country, cohab_def_adj, 183, 1);
 check_field!(Country, rng, 184, 4);
+
+// RegionProfile (sim/regions.h)
+check_struct!(RegionProfile, 14, 2);
+check_field!(RegionProfile, weight, 0, 5);
+check_field!(RegionProfile, sens, 5, 6);
+check_field!(RegionProfile, sens_unemp, 11, 1);
+check_field!(RegionProfile, pop_share, 12, 2);
