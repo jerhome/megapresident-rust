@@ -1,7 +1,8 @@
 # megapresident-rust — instructions projet
 
-Traduction en Rust `no_std` du **cœur** de Mega Président (`../mega-president/src/sim/`), relié à la **coquille**
-C/SGDK qui reste inchangée. Vocabulaire : `GLOSSARY.md`. Décisions : `docs/adr/` (elles font autorité).
+Mega Président en Rust, **au maximum** (ADR 0005) : d'abord le **cœur** (`../mega-president/src/sim/`), puis la
+logique et les données, puis les écrans, au-dessus de SGDK. Le C restant : SGDK, démarrage, intermédiaires d'ABI.
+Vocabulaire : `GLOSSARY.md`. Décisions : `docs/adr/` (elles font autorité).
 Étape en cours et suivantes : `docs/roadmap.md`.
 
 Avant de travailler ici, lis `../agents-home/AGENTS.md` (règles communes, identité git) et, avant d'écrire ou de
@@ -38,18 +39,22 @@ Les sous-agents ne commitent jamais.
 
 | Agent | Rôle | Modèle de base | Changement ponctuel |
 |---|---|---|---|
-| `toolchain` | build 68000, retrait de `compiler_builtins`, scanner, ROM hybride, Makefile, CI, mesures | Sonnet | Haiku : reconstructions et mesures de routine |
-| `frontiere` | crate FFI (seul `unsafe`), table de disposition, vérifications C et Rust | Opus | Sonnet : ajout de champs après l'étape 2 |
-| `traducteur` | traduit un module du cœur depuis sa référence C, en Rust sûr | Sonnet | Opus : `budget`, `institutions`, `sim` |
-| `differentiel` | tests différentiels PC et émulateur ; rend un `VERDICT` | Sonnet | Haiku : relancer le banc et résumer |
-| `relecteur` | relit chaque traduction ; rend `RELECTURE : CONFORME` ou `BLOQUÉE` ; lecture seule | Sonnet | Opus : étape 3, groupes 3 à 5 |
-| `triage` | échec → consignes par agent, finit par `ORDRE : …` ; lecture seule | Haiku | Sonnet : échec d'ABI ou écart différentiel |
+| `architecte-rust` | cap « Rust maximal » : décisions, plans d'essai, ADR, roadmap, indicateur, refus du C injustifié | Opus | Fable : décisions structurantes, blocages |
+| `toolchain` | build 68000, ROM hybride, scanner, Makefile, CI, ressources SGDK depuis Rust, mesures | Sonnet | Haiku : routine |
+| `frontiere` | exports Rust → C (`mp-ffi`), liaisons Rust → SGDK (`sgdk-sys`), intermédiaires C, disposition | Opus | Sonnet : ajouts courants |
+| `traducteur-logique` | traduit le cœur, puis `save/` et la logique de `game/` | Sonnet | Opus : `budget`, `institutions`, `sim` |
+| `traducteur-ecrans` | réécrit écrans, interface et son en Rust sur `sgdk-sys`, rendu identique | Sonnet | Opus : écrans complexes |
+| `differentiel` | tests différentiels (PC, émulateur), tests d'écrans ; rend un `VERDICT` | Sonnet | Haiku : relancer le banc |
+| `relecteur` | relit chaque traduction (exactitude, `unsafe`, Rust idiomatique) ; lecture seule | Sonnet | Opus : gros lots |
+| `triage` | échec → consignes par agent, finit par `ORDRE : …` ; lecture seule | Haiku | Sonnet : ABI, écart différentiel |
 
 - Le changement ponctuel passe par le paramètre `model` au lancement, sans modifier la définition de l'agent.
-- **Fable 5.2** (2× le prix d'Opus) : modèle de base d'aucun agent. La session principale l'emploie ponctuellement,
-  à son jugement, quand le gain le justifie : typiquement un diagnostic resté bloqué en Opus (écart différentiel
-  inexpliqué, bug du générateur de code 68000). Chaque emploi est signalé à l'utilisateur, avec sa raison.
-- Traduction d'un module : `traducteur`, puis `differentiel` et `relecteur` en parallèle, puis `triage` si échec.
+- **Fable 5.2** (2× le prix d'Opus) : modèle de base d'aucun agent. La session principale l'emploie dès que c'est
+  plus prudent (décision structurante, erreur coûteuse, blocage), directement sur un agent si ça vaut le coup.
+  Chaque emploi est signalé à l'utilisateur, avec sa raison ; le quota hebdomadaire est surveillé.
+- Avant chaque palier et après chaque lot : `architecte-rust` (plan, puis contrôle et indicateur).
+- Traduction d'un module : `traducteur-logique` ou `traducteur-ecrans`, puis `differentiel` et `relecteur` en parallèle,
+  puis `triage` si échec.
 - Boucle d'échec : celle de `../agents-home/docs/rust/CONVENTIONS.md` (au plus 3 cycles, puis l'utilisateur).
 - **3 agents simultanés au maximum** ; un 4e temporaire si le gain de temps le justifie, avec notification mobile
   (PushNotification). Un agent Opus lancé est signalé à l'utilisateur.

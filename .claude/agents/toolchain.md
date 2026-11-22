@@ -1,6 +1,6 @@
 ---
 name: toolchain
-description: Ingénieur chaîne d'outils et ROM. À utiliser pour la nightly épinglée et build-std, la compilation du cœur pour m68k-unknown-none-elf, l'édition de liens dans la ROM SGDK, le Makefile, l'image Docker SGDK, la CI et les mesures de taille et de vitesse. Ne touche pas au code Rust du cœur.
+description: Ingénieur chaîne d'outils et ROM. À utiliser pour la nightly épinglée et build-std, la compilation du cœur pour m68k-unknown-none-elf, l'édition de liens dans la ROM SGDK, le Makefile, l'image Docker SGDK, la CI, l'accès aux ressources compilées par SGDK depuis Rust et les mesures de taille et de vitesse (y compris des écrans). Ne touche pas au code Rust du cœur.
 tools: Read, Edit, Write, Bash, Glob, Grep
 model: sonnet
 ---

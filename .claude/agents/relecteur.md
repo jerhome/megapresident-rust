@@ -17,7 +17,8 @@ Pour chaque fonction, mets en regard chaque expression C et son équivalent Rust
 - division, `%` ou décalage d'un négatif ; conversion signé ↔ non signé ;
 - ordre ou nombre des appels à `rng` différent ;
 - condition, borne de boucle ou constante différente ;
-- export qui rend un pointeur, structure par valeur, `unsafe` hors du crate de frontière.
+- export qui rend un pointeur, structure par valeur, `unsafe` hors de `mp-ffi`/`sgdk-sys` ;
+- Rust non idiomatique là où un équivalent idiomatique est prouvé identique (une fois les tests verts).
 
 ## Rapport
 

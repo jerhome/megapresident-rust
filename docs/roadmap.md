@@ -30,21 +30,28 @@ Reprend aussi les points ouverts de l'essai (écart de la démo 5, mesure de vit
 Workspace Cargo (crates du cœur, de la frontière et des tests différentiels), outil de table de disposition
 (ADR 0003), banc de tests différentiels (ADR 0004), intégration au Makefile, partie de référence dans l'émulateur.
 
-## Étape 3 — Traduction du cœur, module par module
+## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
 
-Ordre proposé, des feuilles vers le centre (les dépendances exactes seront vérifiées à l'étape 2) :
+Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
 
-1. `rng`, `effects`, `regions`
+1. `rng` ✅, `effects`, `regions`
 2. `opinion`, `economy`, `parliament`, `senate`
-3. `laws`, `events` (les données restent générées en C), `actions`
+3. `laws`, `events` (données encore générées en C), `actions`
 4. `budget`, `institutions`, `cohab`, `election`
 5. `sim` (le tour de jeu)
 
-Chaque module est **traduit** quand ses tests différentiels passent et que la partie de référence est identique
-dans l'émulateur.
+Chaque module est **traduit** quand ses tests différentiels passent et que la partie de référence est identique.
 
-## Plus tard (non engagé)
+**En parallèle : essai « Rust → SGDK »** (condition du palier 3). Plan par `architecte-rust` ; critères : un écran
+simple de la référence réécrit en Rust, rendu identique à une image fixée, appels SGDK qui rendent un pointeur
+traités par intermédiaire C, ressources `rescomp` utilisées depuis Rust, vitesse mesurée.
 
-- Données de contenu générées directement en Rust.
-- `save/` (logique portable) en Rust.
-- Réutilisation du cœur Rust pour une version PC.
+## Étape 4 — Palier 2 : la logique et les données
+
+`src/save/` (sauvegardes, scores, réglages), la logique de `src/game/`, et le contenu (`events_data`, lois, textes)
+généré directement en Rust par le script Python de la référence adapté.
+
+## Étape 5 — Palier 3 : les écrans, l'interface et le son
+
+Écran par écran, au-dessus de `sgdk-sys`, du plus simple au plus riche ; `main` en dernier. Le C restant est
+limité aux trois cas de l'ADR 0005.

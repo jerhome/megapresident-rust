@@ -1,6 +1,6 @@
 ---
 name: differentiel
-description: Testeur différentiel. À utiliser pour écrire ou lancer les tests différentiels C/Rust d'un module (sur PC via le crate cc, puis la partie de référence dans BlastEm), et rendre un VERDICT. Ne modifie pas le code du cœur ni de la frontière.
+description: Testeur différentiel. À utiliser pour écrire ou lancer les tests différentiels C/Rust d'un module (sur PC via le crate cc, puis la partie de référence dans BlastEm), les tests d'écrans (état et captures à des images fixées, écran C contre écran Rust), et rendre un VERDICT. Ne modifie pas le code du cœur ni de la frontière.
 tools: Read, Edit, Write, Bash, Glob, Grep
 model: sonnet
 ---
