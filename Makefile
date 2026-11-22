@@ -7,6 +7,9 @@
 #   make test         fmt + clippy + cargo test               make test-hybrid  C tests with the Rust modules
 #   make layout-check layout table == GCC m68k, generated files up to date (tools/layout)
 #   make layout-update / layout-gen   refresh the table from GCC / regenerate the checks
+#   make diff         per-module differential bench on the PC (mp-diff, reference C built with cc)
+#   make partie       reference game on the PC: 100 % C core vs hybrid, traces must be identical
+#   make partie68k    same game in two SGDK ROMs (C, hybrid) in BlastEm, final screens compared (slow, not in check)
 #   make check        test + test-hybrid + layout-check + core68k + rom      make clean
 
 SHELL := bash
@@ -14,6 +17,8 @@ SHELL := bash
 
 REF_TAG   ?= v4.1
 REF_REPO  ?= ../mega-president
+# Tree of the C reference used by the tests (override to run them against a modified copy: see CLAUDE.md).
+REF_DIR   ?= out/ref
 # Modules of src/sim/ translated to Rust (one module = src/sim/<name>.c).
 TRANSLATED := rng
 DEMOS     ?= 1 3 5 8
@@ -32,7 +37,7 @@ HOST_LIB  := target/release/libmp_ffi.a
 LIBMD     := /src/libmpcore.a /sgdk/lib/libmd.a
 SIM_FILES := $(foreach m,$(TRANSLATED),src/sim/$(m).c)
 
-.PHONY: ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
+.PHONY: diff partie partie68k ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
 
 ref:
 	@want=$$(git -C $(REF_REPO) rev-parse '$(REF_TAG)^{commit}'); \
@@ -70,7 +75,7 @@ demos: hybrid
 shots: demos
 	SHOT_WAIT=$(SHOT_WAIT) scripts/shots_compare.sh out/demos $(DEMOS)
 
-test:
+test: ref
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets -- -D warnings
 	cargo test --workspace
@@ -88,7 +93,17 @@ layout-update:
 layout-gen:
 	python3 tools/layout/layout.py --gen
 
-check: test test-hybrid layout-check core68k rom
+diff: ref
+	MP_REF_DIR=$(REF_DIR) cargo test --release -p mp-diff
+
+partie: ref
+	cargo build --release -p mp-ffi
+	scripts/partie.sh $(REF_DIR) $(HOST_LIB) $(TRANSLATED)
+
+partie68k: ref core68k
+	scripts/partie68k.sh $(REF_DIR) out/libmpcore.a '$(LIBMD)' $(TRANSLATED)
+
+check: test test-hybrid layout-check core68k rom partie
 
 clean:
 	rm -rf out

@@ -9,6 +9,7 @@ license = "MIT"
 
 [workspace.dependencies]
 mp-core = { path = "crates/mp-core" }
+cc = "1"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

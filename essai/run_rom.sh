@@ -5,7 +5,7 @@ ROM=$1; PNG=$2; WAIT=${3:-3}
 BLASTEM=/workspace/other/mega-president/tools/blastem64-0.6.2/blastem
 D=$((90 + RANDOM % 100))
 Xvfb :$D -screen 0 640x480x24 >/dev/null 2>&1 & XPID=$!
-trap 'kill $BPID $XPID 2>/dev/null || true' EXIT
+trap 'kill -9 $BPID $XPID 2>/dev/null || true' EXIT
 sleep 1
 export DISPLAY=:$D SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
 "$BLASTEM" -r E "$ROM" >/dev/null 2>&1 & BPID=$!
