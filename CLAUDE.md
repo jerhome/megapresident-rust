@@ -74,7 +74,14 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make rom-c` / `make rom` : ROM 100 % C (`out/rom_c.bin`) / hybride (`out/rom.bin`, avec `layout_check.c`).
 - `make demos shots` : ROM de démo C et hybrides, captures BlastEm comparées. Les captures tombent en secondes
   réelles : elles ne prouvent pas l'égalité (curseurs animés), seule la comparaison d'état le fait.
-- `make check` : test + test-hybrid + layout-check + core68k + rom. **Terminé = `make check` vert.**
+- `make diff` : banc différentiel par module (`crates/mp-diff`, dans `make test`) : référence C du module (symboles
+  renommés `ref_*`) contre `mp-core`, bornes puis millions d'appels, état comparé champ par champ après chaque appel.
+  Ajouter un module : `MODULES` de `build.rs`, liaisons dans `refc.rs`, `tests/<module>.rs`.
+- `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
+  traces identiques exigées. Dans `check`.
+- `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
+- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k` doit échouer.
+- `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert.**
 
 Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure
 partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.
