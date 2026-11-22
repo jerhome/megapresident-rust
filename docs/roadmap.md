@@ -42,16 +42,23 @@ Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `arch
 
 Chaque module est **traduit** quand ses tests différentiels passent et que la partie de référence est identique.
 
-**En parallèle : essai « Rust → SGDK »** (condition du palier 3). Plan par `architecte-rust` ; critères : un écran
-simple de la référence réécrit en Rust, rendu identique à une image fixée, appels SGDK qui rendent un pointeur
-traités par intermédiaire C, ressources `rescomp` utilisées depuis Rust, vitesse mesurée.
+**En parallèle : essai « Rust → SGDK »** (condition du palier 3, ADR 0006, plan dans
+`docs/research/plan-essai-sgdk.md`), sur l'écran d'aide : étape A, banc d'appels jetable C contre Rust sur les vraies
+ressources ; étape B, saisie, texte et écran d'aide en Rust dans la vraie ROM. Appels SGDK directs, une adresse rendue
+est déclarée `u32` ; intermédiaire C seulement si une mesure l'impose. Critères : rendu identique sur image figée
+(nombre de VBlank, pas de secondes réelles), vitesse ≤ 125 % du C, taille ≤ 130 %.
 
 ## Étape 4 — Palier 2 : la logique et les données
 
-`src/save/` (sauvegardes, scores, réglages), la logique de `src/game/`, et le contenu (`events_data`, lois, textes)
+`src/save/` hors `sram*.c` (sauvegardes, scores, réglages), la logique de `src/game/` hors appels SGDK,
+et le contenu (`events_data`, lois, textes)
 généré directement en Rust par le script Python de la référence adapté.
 
 ## Étape 5 — Palier 3 : les écrans, l'interface et le son
 
-Écran par écran, au-dessus de `sgdk-sys`, du plus simple au plus riche ; `main` en dernier. Le C restant est
-limité aux trois cas de l'ADR 0005.
+De bas en haut (ADR 0006), au-dessus de `sgdk-sys` : SRAM (`src/save/sram*.c`) et saisie, puis texte, interface
+(`ui`, `ui_art`, `ui_map`, `ui_hemi`, `ui_widgets`), son, puis les écrans, puis `ui/screen.c` et `main` en dernier.
+Le C restant est limité aux trois cas de l'ADR 0005.
+
+**Terminé**, pour un lot de n'importe quel palier : `make check` vert, relecture conforme, et la part de Rust
+(`scripts/rust_ratio.sh`) donnée avant et après ; `make partie68k` à la fin de chaque lot.

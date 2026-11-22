@@ -11,7 +11,8 @@ La logique de simulation du jeu, sans dépendance au matériel : état du pays, 
 _À éviter_ : moteur, simulation (seul), logique
 
 **Coquille** :
-Tout ce qui parle au matériel ou à SGDK : écrans, interface, son, manette, SRAM, démarrage. Elle reste en C.
+Tout ce qui parle au matériel ou à SGDK : écrans, interface, son, manette, SRAM, démarrage. En C aujourd'hui, elle
+passe en Rust au palier 3 (ADR 0005, 0006), sauf SGDK lui-même et le démarrage.
 _À éviter_ : front, UI (désigne seulement une partie de la coquille), runtime
 
 **Frontière** :

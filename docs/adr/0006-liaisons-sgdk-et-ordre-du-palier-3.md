@@ -1,6 +1,6 @@
 # ADR 0006 — Liaisons SGDK écrites à la main, sans intermédiaire C, et palier 3 de bas en haut
 
-Statut : proposé (2026-11-22). À accepter ou réviser après l'essai « Rust → SGDK »
+Statut : accepté (2026-11-22, réponse de l'utilisateur).
 (`docs/research/plan-essai-sgdk.md`). Précise le cas 3 de l'ADR 0005 et la règle des pointeurs de l'ADR 0003.
 
 ## Contexte

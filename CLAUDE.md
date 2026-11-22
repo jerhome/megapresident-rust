@@ -9,10 +9,16 @@ Avant de travailler ici, lis `../agents-home/AGENTS.md` (règles communes, ident
 relire du Rust, `../agents-home/docs/rust/CONVENTIONS.md`. Les écarts à ces conventions sont listés dans
 l'ADR 0002 ; ce fichier et les ADR priment.
 
+## Autonomie (accord de l'utilisateur, 2026-11-22)
+
+Enchaîner sans demander : modules, lots, fusions et **push** quand `make check` est vert et la relecture conforme
+(`make partie68k` à la fin de chaque lot). Question bloquante ou qui accélérerait : notification mobile. Autres
+questions et décisions par défaut : `docs/questions-ouvertes.md`, puis continuer. Tag et release : feu vert de
+l'utilisateur. La manette n'est pas testée à la main : on se fie aux scripts de manette simulée.
+
 ## État
 
-Essai terminé et concluant (`docs/research/essai.md`), code jetable dans `essai/`. Prochaine étape : le socle
-(roadmap, étape 2), seulement avec le feu vert explicite de l'utilisateur.
+Socle terminé (étape 2), palier 1 en cours (étape 3), essai « Rust → SGDK » en parallèle (ADR 0006).
 
 ## Contraintes non négociables
 
@@ -22,7 +28,8 @@ Essai terminé et concluant (`docs/research/essai.md`), code jetable dans `essai
   pour cette cible (ADR 0003). Les sauvegardes SRAM existantes restent lisibles.
 - **Matériel du 68000** : entiers et point fixe uniquement, pas de tas (`core` sans `alloc`), RAM statique ≤ 32 Ko,
   ROM ≤ 2 Mo, données constantes en ROM.
-- **`unsafe`** : seulement dans le crate de frontière, un commentaire `// SAFETY:` par bloc.
+- **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans le banc de test
+  `mp-diff` (jamais lié à la ROM) ; un commentaire `// SAFETY:` par bloc.
 - **mega-president** : lecture seule depuis ce repo. Un besoin de changement côté C est décrit à l'utilisateur.
 - Docs et rapports en français ; code, identifiants et commentaires en anglais.
 
