@@ -98,3 +98,19 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure
 partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.
 Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/research/mesures.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Les tickets et specs vivent dans les GitHub Issues de jerhome/megapresident-rust (via `gh`), rédigés en français.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Les 5 étiquettes par défaut : needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context : un `GLOSSARY.md` et `docs/adr/` à la racine. See `docs/agents/domain.md`.
