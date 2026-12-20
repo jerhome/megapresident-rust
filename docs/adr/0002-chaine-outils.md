@@ -1,6 +1,7 @@
 # ADR 0002 — Chaîne d'outils : nightly épinglée, cible m68k-unknown-none-elf
 
-Statut : accepté (2026-11-21), après l'essai (`docs/research/essai.md`)
+Statut : accepté (2026-11-21), après l'essai (`docs/research/essai.md`) ; amendé par l'ADR 0007 (2026-12-20) :
+l'objet 68000 est produit par un `llc` de LLVM main épinglé, et le scanner est un outil Rust.
 
 ## Contexte
 
@@ -13,13 +14,26 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
 - **Toolchain nightly épinglée à une date** dans `rust-toolchain.toml`, avec `rust-src`. On ne la met à jour que
   volontairement, ROM et tests différentiels relancés à chaque changement.
 - Options obligatoires de la cible : `-C target-cpu=M68000` (la cible vise le 68010 par défaut) et
-  `-C code-model=medium` (sinon des références relatives 16 bits vers `.rodata` débordent dans la ROM).
-- `compiler_builtins` est **retiré de l'archive** avant l'édition de liens : ses alias utilisent `BRA.L`, une
-  instruction 68020. `core` en contient aussi, dans des fonctions inutilisées : l'archive est réduite par
-  `ld -r --gc-sections` aux seules fonctions atteintes depuis les exports C (1,3 Mo → 10 Ko).
-  `__divsi3`, `__mulsi3`, `memcpy`… viennent de la libgcc et de la libmd de SGDK.
-- Chaque archive passe un **scanner** (`objdump -m68000`) qui refuse tout branchement long `0x6xFF` et toute
-  instruction que le 68000 ne décode pas.
+  `-C code-model=medium` (sinon des références relatives 16 bits vers `.rodata` débordent dans la ROM), dans
+  `.cargo/config.toml`. Avec `llc`, le modèle de code passe par le bitcode : mesuré le 2026-12-20, aucune relocation
+  `R_68K_PC16` dans `out/libmpcore.a` (74 `R_68K_32`).
+- **Chaîne de `make core68k` (depuis l'ADR 0007, `scripts/core68k.sh`)** : la génération de code de rustc n'est plus
+  employée pour le 68000. `cargo rustc ... -C save-temps` garde le module LLVM fusionné de la LTO complète
+  (`*.lto.after-restriction.bc`, `core` compris) ; `opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly,
+  dans `rust-toolchain.toml`) rejoue la passe LTO de rustc ; un `llc` de LLVM main épinglé par commit (variable
+  `LLC` du Makefile) fait l'objet (`-mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections`), archivé
+  en `out/libmpcore.a`. Cet objet ne contient que le code atteint depuis les exports : ni `compiler_builtins`, ni
+  `core` inutilisé (884 824 → 6 760 octets, `docs/research/mesures.md`). Avec le `llc` de rustc (23.1.6), la même
+  chaîne donne un objet identique octet pour octet à celui de rustc : elle ne change que la version de LLVM.
+- `__divsi3`, `__mulsi3`, `memcpy`… viennent de la libgcc et de la libmd de SGDK.
+- **Chemin rustc seul** (`LLC=` vide), gardé pour la contre-épreuve et pour les critères de sortie de l'ADR 0007 :
+  `compiler_builtins` est **retiré de l'archive** (`scripts/strip_builtins.sh`) avant l'édition de liens, car ses
+  alias utilisent `BRA.L`, une instruction 68020 ; `core` en contient aussi, dans des fonctions inutilisées :
+  l'archive est réduite par `ld -r --gc-sections` aux seules fonctions atteintes depuis les exports C.
+- Chaque archive passe un **scanner en Rust** (`tools/scan68k`, lancé par `scripts/scan68k.sh` sur le désassemblage
+  de `m68k-elf-objdump -d -m68000` de l'image SGDK), qui remplace `scripts/scan_long_branches.sh`. Il refuse tout
+  branchement long `0x6xFF`, tout mot que le 68000 ne décode pas et, depuis l'ADR 0007, le motif CCR (copie de
+  registre entre la pose et la lecture des drapeaux, sauf encadrée par `move %sr` … `move …,%ccr`).
 - Le cœur est compilé avec `-Zbuild-std=core` (sans `alloc` : pas de tas, comme en C), en `crate-type = "staticlib"`.
 - **L'édition de liens est faite par SGDK** (`m68k-elf-gcc` de l'image `ghcr.io/stephane-d/sgdk`), pas par rustc :
   aucun éditeur de liens m68k à installer dans le conteneur de développement.
@@ -39,6 +53,6 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
 ## Risques
 
 - Le générateur de code 68000 de LLVM est jeune (l'essai l'a confirmé : 68010 par défaut, `BRA.L`) : code plus
-  gros que celui de GCC `-Os`, bugs de compilation possibles. Les tests différentiels exécutés **dans
-  l'émulateur** (et pas seulement sur PC) détectent les erreurs de compilation.
+  gros que celui de GCC `-Os`, bugs de compilation possibles (l'ADR 0007 en traite un, LLVM #152816). Les tests
+  différentiels exécutés **dans l'émulateur** (et pas seulement sur PC) détectent les erreurs de compilation.
 - Disque WSL presque plein (94 % le 2026-11-21) : nightly et `rust-src` ajoutent environ 1 Go.

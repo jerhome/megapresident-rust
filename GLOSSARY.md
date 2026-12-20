@@ -41,9 +41,26 @@ Le mini-projet qui précède toute traduction et vérifie que la chaîne d'outil
 utilisable dans une ROM SGDK.
 _À éviter_ : spike, POC, prototype
 
+**Banc 68000** :
+Le test différentiel d'un module exécuté sur le 68000 émulé : la référence C (compilée par GCC) et la version Rust
+(compilée par la chaîne de la ROM) reçoivent les mêmes entrées dans une ROM de test ; le premier écart est désigné
+(ADR 0007).
+_À éviter_ : banc émulateur, test sur cible
+
 ## Matériel
 
 **Disposition** :
 La taille, l'alignement et le décalage de chaque champ d'une structure partagée, tels que le 68000 les voit
 (gros-boutiste, alignement 2).
 _À éviter_ : layout, format mémoire
+
+**Motif CCR** :
+Une copie de registre (`MOVE`, `MOVEQ`…) insérée par le compilateur entre l'instruction qui pose les drapeaux du
+registre CCR et celle qui les lit (branchement conditionnel) : sur 68000 la copie réécrit les drapeaux, le test
+porte sur la mauvaise valeur. Bug LLVM #152816 ; détecté par le scanner de `make core68k` (ADR 0007).
+_À éviter_ : bug des flags, bug CCR (seul)
+
+**`llc` épinglé** :
+Le générateur de code de LLVM main, à un commit fixé, qui fait l'objet 68000 du cœur à partir du bitcode de rustc
+tant que la nightly n'embarque pas le correctif du motif CCR (ADR 0007).
+_À éviter_ : LLVM maison, toolchain patchée
