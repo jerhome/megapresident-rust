@@ -63,7 +63,7 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
    sont des enveloppes de commandes (cargo, `opt`, `llc`, `llvm-ar`, objdump dans l'image SGDK), sans logique : la
    logique d'analyse est en Rust (`tools/scan68k`). Les réécrire maintenant retarderait le lot qui débloque le
    palier 1. Elles passent en `cargo xtask core68k` dans le lot du pilote `cargo xtask banc68k`, qui a besoin de la
-   même construction pour le banc ; aucun autre shell n'est ajouté à cette chaîne d'ici là.
+   même construction pour le banc (ticket #5) ; aucun autre shell n'est ajouté à cette chaîne d'ici là.
 6. **Banc différentiel 68000 par module**, exigé dans le « terminé » de chaque module du cœur (section suivante).
 
 ## Banc différentiel 68000 par module (exigence du processus)

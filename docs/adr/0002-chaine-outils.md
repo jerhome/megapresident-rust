@@ -21,7 +21,8 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
   employée pour le 68000. `cargo rustc ... -C save-temps` garde le module LLVM fusionné de la LTO complète
   (`*.lto.after-restriction.bc`, `core` compris) ; `opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly,
   dans `rust-toolchain.toml`) rejoue la passe LTO de rustc ; un `llc` de LLVM main épinglé par commit (variable
-  `LLC` du Makefile) fait l'objet (`-mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections`), archivé
+  `LLC` du Makefile) fait l'objet (`-mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections
+  -code-model=medium -relocation-model=static`), archivé
   en `out/libmpcore.a`. Cet objet ne contient que le code atteint depuis les exports : ni `compiler_builtins`, ni
   `core` inutilisé (884 824 → 6 760 octets, `docs/research/mesures.md`). Avec le `llc` de rustc (23.1.6), la même
   chaîne donne un objet identique octet pour octet à celui de rustc : elle ne change que la version de LLVM.

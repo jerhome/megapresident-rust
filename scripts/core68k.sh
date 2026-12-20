@@ -23,7 +23,7 @@ if [ -z "$LLC" ]; then
 else
   [ -x "$LLC" ] || { echo "core68k: llc not found or not executable: $LLC" >&2; exit 1; }
   WANT=$(tr -d '[:space:]' < tools/llvm-commit)
-  HAVE=$(tr -d '[:space:]' < "$(dirname "$LLC")/LLVM_COMMIT" 2>/dev/null || true)
+  HAVE=$({ tr -d '[:space:]' < "$(dirname "$LLC")/LLVM_COMMIT"; } 2>/dev/null || true)
   [ -n "$HAVE" ] || { echo "core68k: no LLVM_COMMIT next to $LLC (expected $WANT, tools/llvm-commit)" >&2; exit 1; }
   [ "$HAVE" = "$WANT" ] || { echo "core68k: llc is LLVM $HAVE, tools/llvm-commit pins $WANT" >&2; exit 1; }
   BIN=$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n 's/^host: //p')/bin
