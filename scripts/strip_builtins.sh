@@ -11,7 +11,7 @@ set -euo pipefail
 IN=$(realpath "$1"); OUT=$(realpath -m "$2")
 mkdir -p "$(dirname "$OUT")"
 cp "$IN" "$OUT"
-docker run --rm -u "$(id -u):$(id -g)" -v "$(dirname "$OUT")":/w -w /w --entrypoint sh "$SGDK_IMAGE" -c '
+docker run --rm "${DOCKER_USER_ARGS[@]}" -v "$(dirname "$OUT")":/w -w /w --entrypoint sh "$SGDK_IMAGE" -c '
   a=$1; t=$(mktemp -d)
   m68k-elf-ar t "$a" | grep "^compiler_builtins" | xargs -r m68k-elf-ar d "$a"
   roots=$(m68k-elf-nm --defined-only -g "$a" 2>/dev/null | awk "(\$2==\"T\" || \$2==\"R\" || \$2==\"D\" || \$2==\"B\") && \$3 !~ /^_R/ {print \"-u \" \$3}")

@@ -35,6 +35,9 @@ REF_REPO = Path(os.environ.get("MP_REF_REPO", ROOT.parent / "mega-president"))
 SGDK_IMAGE = os.environ.get("MP_SGDK_IMAGE", "ghcr.io/stephane-d/sgdk:latest")
 # MP_M68K_DIRECT=1: m68k-elf-gcc and binutils are on PATH (CI job inside the SGDK image).
 DIRECT = os.environ.get("MP_M68K_DIRECT") == "1"
+# "uid:gid" for docker run -u (default: the caller); empty = no -u (e.g. rootless Docker).
+_DOCKER_USER = os.environ.get("SGDK_DOCKER_USER", f"{os.getuid()}:{os.getgid()}")
+DOCKER_USER_ARGS = ["-u", _DOCKER_USER] if _DOCKER_USER else []
 SGDK_INC = os.environ.get("MP_SGDK_INC", "/sgdk/inc")
 
 # Same target flags as SGDK's makefile.gen (DEFAULT_FLAGS): only those that can change a layout.
@@ -181,7 +184,7 @@ def run_m68k(script: str) -> str:
         cwd = WORK
     else:
         cmd = [
-            "docker", "run", "--rm", "-u", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+            "docker", "run", "--rm", *DOCKER_USER_ARGS, "-e", "HOME=/tmp",
             "-v", f"{WORK}:/w", "-w", "/w", "--entrypoint", "sh", SGDK_IMAGE, "-c", script,
         ]  # fmt: skip
         cwd = None

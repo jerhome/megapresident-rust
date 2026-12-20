@@ -27,7 +27,7 @@ build() {  # build NAME [LIBMD]
   rm -rf "$d/out/src" "$d/out/rom.out" "$d/out/rom.bin"
   local args=(-f /sgdk/makefile.gen release)
   [ -z "${1:-}" ] || args+=("LIBMD=$1")
-  docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$d":/src --entrypoint make "$SGDK_IMAGE" "${args[@]}" \
+  docker run --rm "${DOCKER_USER_ARGS[@]}" -e HOME=/tmp -v "$d":/src --entrypoint make "$SGDK_IMAGE" "${args[@]}" \
     >"$d/out/build.log" 2>&1 || { tail -30 "$d/out/build.log" >&2; exit 1; }
   cp "$d/out/rom.bin" "$OUT/$name.bin"
   rm -rf "$d/out/src" "$d/out/rom.out"
