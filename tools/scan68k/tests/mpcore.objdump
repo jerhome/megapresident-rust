@@ -1,0 +1,677 @@
+In archive libmpcore.a:
+
+mpcore.o:     file format elf32-m68k
+
+
+Disassembly of section .text.rng_below:
+
+00000000 <rng_below>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	48ef 0004 0000 	moveml %d2,%sp@(0)
+   c:	206f 0008      	moveal %sp@(8),%a0
+  10:	2010           	movel %a0@,%d0
+  12:	720d           	moveq #13,%d1
+  14:	2400           	movel %d0,%d2
+  16:	e3aa           	lsll %d1,%d2
+  18:	b182           	eorl %d0,%d2
+  1a:	7011           	moveq #17,%d0
+  1c:	2202           	movel %d2,%d1
+  1e:	e0a9           	lsrl %d0,%d1
+  20:	b581           	eorl %d2,%d1
+  22:	2001           	movel %d1,%d0
+  24:	eb88           	lsll #5,%d0
+  26:	b380           	eorl %d1,%d0
+  28:	2080           	movel %d0,%a0@
+  2a:	7210           	moveq #16,%d1
+  2c:	e2a8           	lsrl %d1,%d0
+  2e:	322f 000e      	movew %sp@(14),%d1
+  32:	c2c0           	muluw %d0,%d1
+  34:	4841           	swap %d1
+  36:	7000           	moveq #0,%d0
+  38:	3001           	movew %d1,%d0
+  3a:	4cef 0004 0000 	moveml %sp@(0),%d2
+  40:	dffc 0000 0004 	addal #4,%sp
+  46:	4e75           	rts
+
+Disassembly of section .text.rng_next:
+
+00000000 <rng_next>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	48ef 0004 0000 	moveml %d2,%sp@(0)
+   c:	206f 0008      	moveal %sp@(8),%a0
+  10:	2010           	movel %a0@,%d0
+  12:	720d           	moveq #13,%d1
+  14:	2400           	movel %d0,%d2
+  16:	e3aa           	lsll %d1,%d2
+  18:	b182           	eorl %d0,%d2
+  1a:	7011           	moveq #17,%d0
+  1c:	2202           	movel %d2,%d1
+  1e:	e0a9           	lsrl %d0,%d1
+  20:	b581           	eorl %d2,%d1
+  22:	2001           	movel %d1,%d0
+  24:	eb88           	lsll #5,%d0
+  26:	b380           	eorl %d1,%d0
+  28:	2080           	movel %d0,%a0@
+  2a:	4cef 0004 0000 	moveml %sp@(0),%d2
+  30:	dffc 0000 0004 	addal #4,%sp
+  36:	4e75           	rts
+
+Disassembly of section .text.rng_range:
+
+00000000 <rng_range>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	48ef 0004 0000 	moveml %d2,%sp@(0)
+   c:	206f 0008      	moveal %sp@(8),%a0
+  10:	2010           	movel %a0@,%d0
+  12:	720d           	moveq #13,%d1
+  14:	2400           	movel %d0,%d2
+  16:	e3aa           	lsll %d1,%d2
+  18:	b182           	eorl %d0,%d2
+  1a:	7011           	moveq #17,%d0
+  1c:	2202           	movel %d2,%d1
+  1e:	e0a9           	lsrl %d0,%d1
+  20:	b581           	eorl %d2,%d1
+  22:	2001           	movel %d1,%d0
+  24:	eb88           	lsll #5,%d0
+  26:	b380           	eorl %d1,%d0
+  28:	2080           	movel %d0,%a0@
+  2a:	7210           	moveq #16,%d1
+  2c:	e2a8           	lsrl %d1,%d0
+  2e:	322f 000e      	movew %sp@(14),%d1
+  32:	342f 0012      	movew %sp@(18),%d2
+  36:	9441           	subw %d1,%d2
+  38:	d47c 0001      	addw #1,%d2
+  3c:	c4c0           	muluw %d0,%d2
+  3e:	4842           	swap %d2
+  40:	d242           	addw %d2,%d1
+  42:	3001           	movew %d1,%d0
+  44:	48c0           	extl %d0
+  46:	4cef 0004 0000 	moveml %sp@(0),%d2
+  4c:	dffc 0000 0004 	addal #4,%sp
+  52:	4e75           	rts
+
+Disassembly of section .text.rng_seed:
+
+00000000 <rng_seed>:
+   0:	202f 0008      	movel %sp@(8),%d0
+   4:	0c80 0000 0000 	cmpil #0,%d0
+   a:	6606           	bnes 12 <rng_seed+0x12>
+   c:	203c 2545 f491 	movel #625341585,%d0
+  12:	206f 0004      	moveal %sp@(4),%a0
+  16:	2080           	movel %d0,%a0@
+  18:	4e75           	rts
+
+Disassembly of section .text.sim_apply_effect:
+
+00000000 <sim_apply_effect>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	206f 0008      	moveal %sp@(8),%a0
+   a:	102f 000f      	moveb %sp@(15),%d0
+   e:	122f 0013      	moveb %sp@(19),%d1
+  12:	4eb9 0000 0000 	jsr 0 <sim_apply_effect>
+  18:	dffc 0000 0004 	addal #4,%sp
+  1e:	4e75           	rts
+
+Disassembly of section .text.sim_apply_effects:
+
+00000000 <sim_apply_effects>:
+   0:	9ffc 0000 000c 	subal #12,%sp
+   6:	48ef 040c 0000 	moveml %d2-%d3/%a2,%sp@(0)
+   c:	102f 001b      	moveb %sp@(27),%d0
+  10:	0c00 0000      	cmpib #0,%d0
+  14:	6736           	beqs 4c <sim_apply_effects+0x4c>
+  16:	222f 0014      	movel %sp@(20),%d1
+  1a:	242f 0010      	movel %sp@(16),%d2
+  1e:	c0bc 0000 00ff 	andl #255,%d0
+  24:	e388           	lsll #1,%d0
+  26:	2601           	movel %d1,%d3
+  28:	d680           	addl %d0,%d3
+  2a:	2441           	moveal %d1,%a2
+  2c:	122a 0001      	moveb %a2@(1),%d1
+  30:	1012           	moveb %a2@,%d0
+  32:	2042           	moveal %d2,%a0
+  34:	4eb9 0000 0000 	jsr 0 <sim_apply_effects>
+  3a:	200a           	movel %a2,%d0
+  3c:	d0bc 0000 0002 	addl #2,%d0
+  42:	b083           	cmpl %d3,%d0
+  44:	40c1           	movew %sr,%d1
+  46:	2440           	moveal %d0,%a2
+  48:	44c1           	movew %d1,%ccr
+  4a:	66e0           	bnes 2c <sim_apply_effects+0x2c>
+  4c:	4cef 040c 0000 	moveml %sp@(0),%d2-%d3/%a2
+  52:	dffc 0000 000c 	addal #12,%sp
+  58:	4e75           	rts
+
+Disassembly of section .text.sim_effect_elec:
+
+00000000 <sim_effect_elec>:
+   0:	7005           	moveq #5,%d0
+   2:	122f 0007      	moveb %sp@(7),%d1
+   6:	0c01 0002      	cmpib #2,%d1
+   a:	6f16           	bles 22 <sim_effect_elec+0x22>
+   c:	0c01 0003      	cmpib #3,%d1
+  10:	6720           	beqs 32 <sim_effect_elec+0x32>
+  12:	0c01 0018      	cmpib #24,%d1
+  16:	671e           	beqs 36 <sim_effect_elec+0x36>
+  18:	0c01 0019      	cmpib #25,%d1
+  1c:	661e           	bnes 3c <sim_effect_elec+0x3c>
+  1e:	7004           	moveq #4,%d0
+  20:	601a           	bras 3c <sim_effect_elec+0x3c>
+  22:	0c01 0001      	cmpib #1,%d1
+  26:	6712           	beqs 3a <sim_effect_elec+0x3a>
+  28:	0c01 0002      	cmpib #2,%d1
+  2c:	660e           	bnes 3c <sim_effect_elec+0x3c>
+  2e:	7001           	moveq #1,%d0
+  30:	600a           	bras 3c <sim_effect_elec+0x3c>
+  32:	7002           	moveq #2,%d0
+  34:	6006           	bras 3c <sim_effect_elec+0x3c>
+  36:	7003           	moveq #3,%d0
+  38:	6002           	bras 3c <sim_effect_elec+0x3c>
+  3a:	4200           	clrb %d0
+  3c:	c0bc 0000 00ff 	andl #255,%d0
+  42:	4e75           	rts
+
+Disassembly of section .text.sim_effect_scale:
+
+00000000 <sim_effect_scale>:
+   0:	70ff           	moveq #-1,%d0
+   2:	d02f 0007      	addb %sp@(7),%d0
+   6:	0c00 0018      	cmpib #24,%d0
+   a:	6216           	bhis 22 <sim_effect_scale+0x22>
+   c:	c0bc 0000 00ff 	andl #255,%d0
+  12:	207c 0000 0000 	moveal #0,%a0
+  18:	1030 0800      	moveb %a0@(0,%d0:l),%d0
+  1c:	c07c 00ff      	andw #255,%d0
+  20:	6002           	bras 24 <sim_effect_scale+0x24>
+  22:	4240           	clrw %d0
+  24:	4840           	swap %d0
+  26:	4240           	clrw %d0
+  28:	4840           	swap %d0
+  2a:	4e75           	rts
+
+Disassembly of section .text.sim_region_gap_target:
+
+00000000 <sim_region_gap_target>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	206f 0008      	moveal %sp@(8),%a0
+   a:	102f 000f      	moveb %sp@(15),%d0
+   e:	4eb9 0000 0000 	jsr 0 <sim_region_gap_target>
+  14:	48c0           	extl %d0
+  16:	dffc 0000 0004 	addal #4,%sp
+  1c:	4e75           	rts
+
+Disassembly of section .text.sim_region_init:
+
+00000000 <sim_region_init>:
+   0:	9ffc 0000 000c 	subal #12,%sp
+   6:	48ef 040c 0000 	moveml %d2-%d3/%a2,%sp@(0)
+   c:	745d           	moveq #93,%d2
+   e:	4602           	notb %d2
+  10:	4203           	clrb %d3
+  12:	246f 0010      	moveal %sp@(16),%a2
+  16:	1003           	moveb %d3,%d0
+  18:	204a           	moveal %a2,%a0
+  1a:	4eb9 0000 0000 	jsr 0 <sim_region_init>
+  20:	1580 2800      	moveb %d0,%a2@(0,%d2:l)
+  24:	d63c 0001      	addb #1,%d3
+  28:	d4bc 0000 0001 	addl #1,%d2
+  2e:	0c82 0000 00af 	cmpil #175,%d2
+  34:	66e0           	bnes 16 <sim_region_init+0x16>
+  36:	4cef 040c 0000 	moveml %sp@(0),%d2-%d3/%a2
+  3c:	dffc 0000 000c 	addal #12,%sp
+  42:	4e75           	rts
+
+Disassembly of section .text.sim_region_popularity:
+
+00000000 <sim_region_popularity>:
+   0:	9ffc 0000 0024 	subal #36,%sp
+   6:	48ef 0c3c 000c 	moveml %d2-%d5/%a2-%a3,%sp@(12)
+   c:	242f 0028      	movel %sp@(40),%d2
+  10:	7600           	moveq #0,%d3
+  12:	162f 002f      	moveb %sp@(47),%d3
+  16:	0c83 0000 000c 	cmpil #12,%d3
+  1c:	6360           	blss 7e <sim_region_popularity+0x7e>
+  1e:	7600           	moveq #0,%d3
+  20:	247c 0000 0000 	moveal #0,%a2
+  26:	2642           	moveal %d2,%a3
+  28:	2403           	movel %d3,%d2
+  2a:	7000           	moveq #0,%d0
+  2c:	1032 2800      	moveb %a2@(0,%d2:l),%d0
+  30:	2f40 0004      	movel %d0,%sp@(4)
+  34:	3013           	movew %a3@,%d0
+  36:	48c0           	extl %d0
+  38:	2e80           	movel %d0,%sp@
+  3a:	4eb9 0000 0000 	jsr 0 <sim_region_popularity>
+  40:	d083           	addl %d3,%d0
+  42:	220b           	movel %a3,%d1
+  44:	d2bc 0000 0002 	addl #2,%d1
+  4a:	d4bc 0000 0001 	addl #1,%d2
+  50:	0c82 0000 0005 	cmpil #5,%d2
+  56:	40c3           	movew %sr,%d3
+  58:	2641           	moveal %d1,%a3
+  5a:	44c3           	movew %d3,%ccr
+  5c:	40c1           	movew %sr,%d1
+  5e:	2600           	movel %d0,%d3
+  60:	44c1           	movew %d1,%ccr
+  62:	66c6           	bnes 2a <sim_region_popularity+0x2a>
+  64:	d0bc 0000 0032 	addl #50,%d0
+  6a:	2e80           	movel %d0,%sp@
+  6c:	2f7c 0000 0064 	movel #100,%sp@(4)
+  72:	0004 
+  74:	4eb9 0000 0000 	jsr 0 <sim_region_popularity>
+  7a:	6000 0092      	braw 10e <sim_region_popularity+0x10e>
+  7e:	2003           	movel %d3,%d0
+  80:	e388           	lsll #1,%d0
+  82:	2203           	movel %d3,%d1
+  84:	e989           	lsll #4,%d1
+  86:	9280           	subl %d0,%d1
+  88:	7a00           	moveq #0,%d5
+  8a:	2441           	moveal %d1,%a2
+  8c:	d5fc 0000 0000 	addal #0,%a2
+  92:	2642           	moveal %d2,%a3
+  94:	2805           	movel %d5,%d4
+  96:	7000           	moveq #0,%d0
+  98:	1032 4800      	moveb %a2@(0,%d4:l),%d0
+  9c:	2f40 0004      	movel %d0,%sp@(4)
+  a0:	3013           	movew %a3@,%d0
+  a2:	48c0           	extl %d0
+  a4:	2e80           	movel %d0,%sp@
+  a6:	4eb9 0000 0000 	jsr 0 <sim_region_popularity>
+  ac:	d085           	addl %d5,%d0
+  ae:	220b           	movel %a3,%d1
+  b0:	d2bc 0000 0002 	addl #2,%d1
+  b6:	d8bc 0000 0001 	addl #1,%d4
+  bc:	0c84 0000 0005 	cmpil #5,%d4
+  c2:	40c5           	movew %sr,%d5
+  c4:	2641           	moveal %d1,%a3
+  c6:	44c5           	movew %d5,%ccr
+  c8:	40c1           	movew %sr,%d1
+  ca:	2a00           	movel %d0,%d5
+  cc:	44c1           	movew %d1,%ccr
+  ce:	66c6           	bnes 96 <sim_region_popularity+0x96>
+  d0:	d0bc 0000 0032 	addl #50,%d0
+  d6:	2e80           	movel %d0,%sp@
+  d8:	2f7c 0000 0064 	movel #100,%sp@(4)
+  de:	0004 
+  e0:	d483           	addl %d3,%d2
+  e2:	307c 00a2      	moveaw #162,%a0
+  e6:	1430 2800      	moveb %a0@(0,%d2:l),%d2
+  ea:	4882           	extw %d2
+  ec:	48c2           	extl %d2
+  ee:	4eb9 0000 0000 	jsr 0 <sim_region_popularity>
+  f4:	2200           	movel %d0,%d1
+  f6:	d282           	addl %d2,%d1
+  f8:	6e04           	bgts fe <sim_region_popularity+0xfe>
+  fa:	7000           	moveq #0,%d0
+  fc:	6002           	bras 100 <sim_region_popularity+0x100>
+  fe:	d082           	addl %d2,%d0
+ 100:	0c80 0000 03e8 	cmpil #1000,%d0
+ 106:	6d06           	blts 10e <sim_region_popularity+0x10e>
+ 108:	203c 0000 03e8 	movel #1000,%d0
+ 10e:	48c0           	extl %d0
+ 110:	4cef 0c3c 000c 	moveml %sp@(12),%d2-%d5/%a2-%a3
+ 116:	dffc 0000 0024 	addal #36,%sp
+ 11c:	4e75           	rts
+
+Disassembly of section .text.sim_region_update:
+
+00000000 <sim_region_update>:
+   0:	9ffc 0000 002c 	subal #44,%sp
+   6:	48ef 04fc 0010 	moveml %d2-%d7/%a2,%sp@(16)
+   c:	246f 0030      	moveal %sp@(48),%a2
+  10:	4240           	clrw %d0
+  12:	102a 0045      	moveb %a2@(69),%d0
+  16:	3400           	movew %d0,%d2
+  18:	e24a           	lsrw #1,%d2
+  1a:	d440           	addw %d0,%d2
+  1c:	765d           	moveq #93,%d3
+  1e:	4603           	notb %d3
+  20:	4204           	clrb %d4
+  22:	7a00           	moveq #0,%d5
+  24:	3a02           	movew %d2,%d5
+  26:	2c05           	movel %d5,%d6
+  28:	e28d           	lsrl #1,%d5
+  2a:	48ef 0020 000c 	moveml %d5,%sp@(12)
+  30:	4485           	negl %d5
+  32:	1004           	moveb %d4,%d0
+  34:	204a           	moveal %a2,%a0
+  36:	4eb9 0000 0000 	jsr 0 <sim_region_update>
+  3c:	0c42 0000      	cmpiw #0,%d2
+  40:	6768           	beqs aa <sim_region_update+0xaa>
+  42:	2f46 0004      	movel %d6,%sp@(4)
+  46:	1232 3800      	moveb %a2@(0,%d3:l),%d1
+  4a:	1e01           	moveb %d1,%d7
+  4c:	4887           	extw %d7
+  4e:	9047           	subw %d7,%d0
+  50:	40e7           	movew %sr,%sp@-
+  52:	2e05           	movel %d5,%d7
+  54:	44df           	movew %sp@+,%ccr
+  56:	6b06           	bmis 5e <sim_region_update+0x5e>
+  58:	4cef 0080 000c 	moveml %sp@(12),%d7
+  5e:	48c0           	extl %d0
+  60:	de80           	addl %d0,%d7
+  62:	2e87           	movel %d7,%sp@
+  64:	1e01           	moveb %d1,%d7
+  66:	4887           	extw %d7
+  68:	48c7           	extl %d7
+  6a:	4eb9 0000 0000 	jsr 0 <sim_region_update>
+  70:	d087           	addl %d7,%d0
+  72:	0c80 ffff ff9c 	cmpil #-100,%d0
+  78:	6e02           	bgts 7c <sim_region_update+0x7c>
+  7a:	709c           	moveq #-100,%d0
+  7c:	0c80 0000 0064 	cmpil #100,%d0
+  82:	6d02           	blts 86 <sim_region_update+0x86>
+  84:	7064           	moveq #100,%d0
+  86:	1580 3800      	moveb %d0,%a2@(0,%d3:l)
+  8a:	d83c 0001      	addb #1,%d4
+  8e:	d6bc 0000 0001 	addl #1,%d3
+  94:	0c83 0000 00af 	cmpil #175,%d3
+  9a:	6696           	bnes 32 <sim_region_update+0x32>
+  9c:	4cef 04fc 0010 	moveml %sp@(16),%d2-%d7/%a2
+  a2:	dffc 0000 002c 	addal #44,%sp
+  a8:	4e75           	rts
+  aa:	4eb9 0000 0000 	jsr 0 <sim_region_update>
+
+Disassembly of section .text.unlikely._RNvNtCsgOmt2Lxest3_4core9panicking9panic_fmt:
+
+00000000 <_RNvNtCsgOmt2Lxest3_4core9panicking9panic_fmt>:
+   0:	60fe           	bras 0 <_RNvNtCsgOmt2Lxest3_4core9panicking9panic_fmt>
+
+Disassembly of section .text.unlikely._RNvNtNtCsgOmt2Lxest3_4core9panicking11panic_const23panic_const_div_by_zero:
+
+00000000 <_RNvNtNtCsgOmt2Lxest3_4core9panicking11panic_const23panic_const_div_by_zero>:
+   0:	9ffc 0000 0004 	subal #4,%sp
+   6:	4eb9 0000 0000 	jsr 0 <_RNvNtNtCsgOmt2Lxest3_4core9panicking11panic_const23panic_const_div_by_zero>
+
+Disassembly of section .text._RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect:
+
+00000000 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect>:
+   0:	9ffc 0000 0010 	subal #16,%sp
+   6:	48ef 003c 0000 	moveml %d2-%d5,%sp@(0)
+   c:	1a00           	moveb %d0,%d5
+   e:	da3c 00ff      	addb #-1,%d5
+  12:	7800           	moveq #0,%d4
+  14:	1805           	moveb %d5,%d4
+  16:	7600           	moveq #0,%d3
+  18:	0c05 0018      	cmpib #24,%d5
+  1c:	40e7           	movew %sr,%sp@-
+  1e:	2403           	movel %d3,%d2
+  20:	44df           	movew %sp@+,%ccr
+  22:	621e           	bhis 42 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x42>
+  24:	4881           	extw %d1
+  26:	3401           	movew %d1,%d2
+  28:	48c2           	extl %d2
+  2a:	2204           	movel %d4,%d1
+  2c:	e589           	lsll #2,%d1
+  2e:	227c 0000 0000 	moveal #0,%a1
+  34:	2271 1800      	moveal %a1@(0,%d1:l),%a1
+  38:	4ed1           	jmp %a1@
+  3a:	2202           	movel %d2,%d1
+  3c:	e389           	lsll #1,%d1
+  3e:	e78a           	lsll #3,%d2
+  40:	d481           	addl %d1,%d2
+  42:	0c05 0018      	cmpib #24,%d5
+  46:	6200 01e2      	bhiw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+  4a:	e58c           	lsll #2,%d4
+  4c:	227c 0000 0000 	moveal #0,%a1
+  52:	2271 4800      	moveal %a1@(0,%d4:l),%a1
+  56:	4ed1           	jmp %a1@
+  58:	c0bc 0000 00ff 	andl #255,%d0
+  5e:	e388           	lsll #1,%d0
+  60:	3630 0800      	movew %a0@(0,%d0:l),%d3
+  64:	48c3           	extl %d3
+  66:	2202           	movel %d2,%d1
+  68:	d283           	addl %d3,%d1
+  6a:	0c81 0000 03e8 	cmpil #1000,%d1
+  70:	6506           	bcss 78 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x78>
+  72:	223c 0000 03e8 	movel #1000,%d1
+  78:	d483           	addl %d3,%d2
+  7a:	6a02           	bpls 7e <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x7e>
+  7c:	4241           	clrw %d1
+  7e:	3181 0800      	movew %d1,%a0@(0,%d0:l)
+  82:	6000 01a6      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+  86:	c0bc 0000 00ff 	andl #255,%d0
+  8c:	7600           	moveq #0,%d3
+  8e:	1630 0836      	moveb %a0@(36,%d0:l),%d3
+  92:	2202           	movel %d2,%d1
+  94:	d283           	addl %d3,%d1
+  96:	0c81 0000 0064 	cmpil #100,%d1
+  9c:	6502           	bcss a0 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xa0>
+  9e:	7264           	moveq #100,%d1
+  a0:	d483           	addl %d3,%d2
+  a2:	6a02           	bpls a6 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xa6>
+  a4:	4201           	clrb %d1
+  a6:	1181 0836      	moveb %d1,%a0@(36,%d0:l)
+  aa:	6000 017e      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+  ae:	e38a           	lsll #1,%d2
+  b0:	c0bc 0000 00ff 	andl #255,%d0
+  b6:	7600           	moveq #0,%d3
+  b8:	1630 0832      	moveb %a0@(32,%d0:l),%d3
+  bc:	2202           	movel %d2,%d1
+  be:	d283           	addl %d3,%d1
+  c0:	0c81 0000 0064 	cmpil #100,%d1
+  c6:	6502           	bcss ca <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xca>
+  c8:	7264           	moveq #100,%d1
+  ca:	d483           	addl %d3,%d2
+  cc:	6a02           	bpls d0 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xd0>
+  ce:	4201           	clrb %d1
+  d0:	1181 0832      	moveb %d1,%a0@(32,%d0:l)
+  d4:	6000 0154      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+  d8:	2002           	movel %d2,%d0
+  da:	e588           	lsll #2,%d0
+  dc:	d082           	addl %d2,%d0
+  de:	2400           	movel %d0,%d2
+  e0:	3028 000e      	movew %a0@(14),%d0
+  e4:	48c0           	extl %d0
+  e6:	2202           	movel %d2,%d1
+  e8:	d280           	addl %d0,%d1
+  ea:	6e04           	bgts f0 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xf0>
+  ec:	7400           	moveq #0,%d2
+  ee:	6002           	bras f2 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0xf2>
+  f0:	d480           	addl %d0,%d2
+  f2:	0c82 0000 0bb8 	cmpil #3000,%d2
+  f8:	6d06           	blts 100 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x100>
+  fa:	243c 0000 0bb8 	movel #3000,%d2
+ 100:	3142 000e      	movew %d2,%a0@(14)
+ 104:	6000 0124      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 108:	7200           	moveq #0,%d1
+ 10a:	1228 0043      	moveb %a0@(67),%d1
+ 10e:	2002           	movel %d2,%d0
+ 110:	d081           	addl %d1,%d0
+ 112:	0c80 0000 000f 	cmpil #15,%d0
+ 118:	6502           	bcss 11c <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x11c>
+ 11a:	700f           	moveq #15,%d0
+ 11c:	d481           	addl %d1,%d2
+ 11e:	6a02           	bpls 122 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x122>
+ 120:	4200           	clrb %d0
+ 122:	1140 0043      	moveb %d0,%a0@(67)
+ 126:	6000 0102      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 12a:	3028 000a      	movew %a0@(10),%d0
+ 12e:	48c0           	extl %d0
+ 130:	d480           	addl %d0,%d2
+ 132:	0c82 ffff fce0 	cmpil #-800,%d2
+ 138:	6e06           	bgts 140 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x140>
+ 13a:	243c ffff fce0 	movel #-800,%d2
+ 140:	0c82 0000 0320 	cmpil #800,%d2
+ 146:	6d06           	blts 14e <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x14e>
+ 148:	243c 0000 0320 	movel #800,%d2
+ 14e:	3142 000a      	movew %d2,%a0@(10)
+ 152:	6000 00d6      	braw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 156:	7602           	moveq #2,%d3
+ 158:	6000 00ac      	braw 206 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x206>
+ 15c:	7604           	moveq #4,%d3
+ 15e:	6000 00a6      	braw 206 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x206>
+ 162:	7000           	moveq #0,%d0
+ 164:	223c 0000 03e8 	movel #1000,%d1
+ 16a:	4243           	clrw %d3
+ 16c:	3a30 0800      	movew %a0@(0,%d0:l),%d5
+ 170:	48c5           	extl %d5
+ 172:	2802           	movel %d2,%d4
+ 174:	d885           	addl %d5,%d4
+ 176:	0c84 0000 03e8 	cmpil #1000,%d4
+ 17c:	6502           	bcss 180 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x180>
+ 17e:	2801           	movel %d1,%d4
+ 180:	da82           	addl %d2,%d5
+ 182:	40e7           	movew %sr,%sp@-
+ 184:	3a03           	movew %d3,%d5
+ 186:	44df           	movew %sp@+,%ccr
+ 188:	6b02           	bmis 18c <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x18c>
+ 18a:	3a04           	movew %d4,%d5
+ 18c:	3185 0800      	movew %d5,%a0@(0,%d0:l)
+ 190:	d0bc 0000 0002 	addl #2,%d0
+ 196:	0c80 0000 000a 	cmpil #10,%d0
+ 19c:	6700 008c      	beqw 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 1a0:	60ca           	bras 16c <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x16c>
+ 1a2:	7601           	moveq #1,%d3
+ 1a4:	6060           	bras 206 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x206>
+ 1a6:	3028 000c      	movew %a0@(12),%d0
+ 1aa:	48c0           	extl %d0
+ 1ac:	d480           	addl %d0,%d2
+ 1ae:	0c82 0000 09c4 	cmpil #2500,%d2
+ 1b4:	40c1           	movew %sr,%d1
+ 1b6:	2002           	movel %d2,%d0
+ 1b8:	44c1           	movew %d1,%ccr
+ 1ba:	6506           	bcss 1c2 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x1c2>
+ 1bc:	203c 0000 09c4 	movel #2500,%d0
+ 1c2:	0c82 0000 00c8 	cmpil #200,%d2
+ 1c8:	6c04           	bges 1ce <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x1ce>
+ 1ca:	303c 00c8      	movew #200,%d0
+ 1ce:	3140 000c      	movew %d0,%a0@(12)
+ 1d2:	6056           	bras 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 1d4:	1028 0047      	moveb %a0@(71),%d0
+ 1d8:	0c00 0005      	cmpib #5,%d0
+ 1dc:	644c           	bccs 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 1de:	c0bc 0000 00ff 	andl #255,%d0
+ 1e4:	7600           	moveq #0,%d3
+ 1e6:	1630 0848      	moveb %a0@(48,%d0:l),%d3
+ 1ea:	2202           	movel %d2,%d1
+ 1ec:	d283           	addl %d3,%d1
+ 1ee:	0c81 0000 0064 	cmpil #100,%d1
+ 1f4:	6502           	bcss 1f8 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x1f8>
+ 1f6:	7264           	moveq #100,%d1
+ 1f8:	d483           	addl %d3,%d2
+ 1fa:	6a02           	bpls 1fe <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x1fe>
+ 1fc:	4201           	clrb %d1
+ 1fe:	1181 0848      	moveb %d1,%a0@(48,%d0:l)
+ 202:	6026           	bras 22a <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x22a>
+ 204:	7603           	moveq #3,%d3
+ 206:	e38b           	lsll #1,%d3
+ 208:	3230 3800      	movew %a0@(0,%d3:l),%d1
+ 20c:	48c1           	extl %d1
+ 20e:	2002           	movel %d2,%d0
+ 210:	d081           	addl %d1,%d0
+ 212:	0c80 0000 03e8 	cmpil #1000,%d0
+ 218:	6506           	bcss 220 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x220>
+ 21a:	203c 0000 03e8 	movel #1000,%d0
+ 220:	d481           	addl %d1,%d2
+ 222:	6a02           	bpls 226 <_RNvNtCs64DCCM4wdgG_7mp_core7effects16sim_apply_effect+0x226>
+ 224:	4240           	clrw %d0
+ 226:	3180 3800      	movew %d0,%a0@(0,%d3:l)
+ 22a:	4cef 003c 0000 	moveml %sp@(0),%d2-%d5
+ 230:	dffc 0000 0010 	addal #16,%sp
+ 236:	4e75           	rts
+
+Disassembly of section .text._RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target:
+
+00000000 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target>:
+   0:	9ffc 0000 002c 	subal #44,%sp
+   6:	48ef 1c7c 000c 	moveml %d2-%d6/%a2-%a4,%sp@(12)
+   c:	2400           	movel %d0,%d2
+   e:	2808           	movel %a0,%d4
+  10:	0c02 000c      	cmpib #12,%d2
+  14:	6306           	blss 1c <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x1c>
+  16:	4240           	clrw %d0
+  18:	6000 012e      	braw 148 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x148>
+  1c:	7000           	moveq #0,%d0
+  1e:	1002           	moveb %d2,%d0
+  20:	2200           	movel %d0,%d1
+  22:	e389           	lsll #1,%d1
+  24:	e988           	lsll #4,%d0
+  26:	9081           	subl %d1,%d0
+  28:	7a00           	moveq #0,%d5
+  2a:	2204           	movel %d4,%d1
+  2c:	d2bc 0000 0010 	addl #16,%d1
+  32:	2440           	moveal %d0,%a2
+  34:	d5fc 0000 0000 	addal #0,%a2
+  3a:	200a           	movel %a2,%d0
+  3c:	d0bc 0000 0005 	addl #5,%d0
+  42:	2640           	moveal %d0,%a3
+  44:	2841           	moveal %d1,%a4
+  46:	2c05           	movel %d5,%d6
+  48:	7000           	moveq #0,%d0
+  4a:	1033 6800      	moveb %a3@(0,%d6:l),%d0
+  4e:	d0bc ffff fffd 	addl #-3,%d0
+  54:	2f40 0004      	movel %d0,%sp@(4)
+  58:	3014           	movew %a4@,%d0
+  5a:	48c0           	extl %d0
+  5c:	d0bc ffff fe0c 	addl #-500,%d0
+  62:	2e80           	movel %d0,%sp@
+  64:	4eb9 0000 0000 	jsr 0 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target>
+  6a:	2e80           	movel %d0,%sp@
+  6c:	2f7c 0000 0032 	movel #50,%sp@(4)
+  72:	0004 
+  74:	4eb9 0000 0000 	jsr 0 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target>
+  7a:	2600           	movel %d0,%d3
+  7c:	d685           	addl %d5,%d3
+  7e:	200c           	movel %a4,%d0
+  80:	d0bc 0000 0002 	addl #2,%d0
+  86:	dcbc 0000 0001 	addl #1,%d6
+  8c:	0c86 0000 0006 	cmpil #6,%d6
+  92:	40c1           	movew %sr,%d1
+  94:	2840           	moveal %d0,%a4
+  96:	44c1           	movew %d1,%ccr
+  98:	40c0           	movew %sr,%d0
+  9a:	2a03           	movel %d3,%d5
+  9c:	44c0           	movew %d0,%ccr
+  9e:	66a8           	bnes 48 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x48>
+  a0:	7000           	moveq #0,%d0
+  a2:	102a 000b      	moveb %a2@(11),%d0
+  a6:	d0bc ffff fffd 	addl #-3,%d0
+  ac:	2f40 0004      	movel %d0,%sp@(4)
+  b0:	2044           	moveal %d4,%a0
+  b2:	3028 000c      	movew %a0@(12),%d0
+  b6:	48c0           	extl %d0
+  b8:	d0bc ffff fd12 	addl #-750,%d0
+  be:	2e80           	movel %d0,%sp@
+  c0:	4eb9 0000 0000 	jsr 0 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target>
+  c6:	2e80           	movel %d0,%sp@
+  c8:	2f7c ffff ffce 	movel #-50,%sp@(4)
+  ce:	0004 
+  d0:	4eb9 0000 0000 	jsr 0 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target>
+  d6:	d083           	addl %d3,%d0
+  d8:	7200           	moveq #0,%d1
+  da:	d8bc 0000 005c 	addl #92,%d4
+  e0:	2044           	moveal %d4,%a0
+  e2:	227c 0000 0000 	moveal #0,%a1
+  e8:	b431 1801      	cmpb %a1@(1,%d1:l),%d2
+  ec:	6638           	bnes 126 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x126>
+  ee:	2441           	moveal %d1,%a2
+  f0:	d5fc 0000 0000 	addal #0,%a2
+  f6:	1612           	moveb %a2@,%d3
+  f8:	0c03 003f      	cmpib #63,%d3
+  fc:	6228           	bhis 126 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x126>
+  fe:	1803           	moveb %d3,%d4
+ 100:	ea0c           	lsrb #5,%d4
+ 102:	c8bc 0000 00ff 	andl #255,%d4
+ 108:	e58c           	lsll #2,%d4
+ 10a:	2830 4800      	movel %a0@(0,%d4:l),%d4
+ 10e:	c63c 001f      	andb #31,%d3
+ 112:	c6bc 0000 00ff 	andl #255,%d3
+ 118:	0704           	btst %d3,%d4
+ 11a:	670a           	beqs 126 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x126>
+ 11c:	1631 1802      	moveb %a1@(2,%d1:l),%d3
+ 120:	4883           	extw %d3
+ 122:	48c3           	extl %d3
+ 124:	d083           	addl %d3,%d0
+ 126:	d2bc 0000 0003 	addl #3,%d1
+ 12c:	0c81 0000 0072 	cmpil #114,%d1
+ 132:	66b4           	bnes e8 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0xe8>
+ 134:	0c80 ffff ff9c 	cmpil #-100,%d0
+ 13a:	6e02           	bgts 13e <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x13e>
+ 13c:	709c           	moveq #-100,%d0
+ 13e:	0c80 0000 0064 	cmpil #100,%d0
+ 144:	6d02           	blts 148 <_RNvNtCs64DCCM4wdgG_7mp_core7regions21sim_region_gap_target+0x148>
+ 146:	7064           	moveq #100,%d0
+ 148:	4cef 1c7c 000c 	moveml %sp@(12),%d2-%d6/%a2-%a4
+ 14e:	dffc 0000 002c 	addal #44,%sp
+ 154:	4e75           	rts
