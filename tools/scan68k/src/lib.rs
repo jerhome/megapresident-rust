@@ -13,7 +13,15 @@
 //! a save and the matching restore are accepted; an unbalanced restore counts as a plain flag setter.
 //!
 //! The check can report a legitimate sequence (a copy whose flags the program really wants); it cannot know the
-//! intent. It does not see flags read by ADDX/SUBX/ROXL/ROXR (X bit) or by MOVE from CCR.
+//! intent.
+//!
+//! Known limits (not covered: LLVM does not emit them for this code base, and a wrong guess would flood the report):
+//! - readers other than Bcc/Scc/DBcc: the X bit read by ADDX/SUBX/NEGX/ROXL/ROXR/ABCD/SBCD, TRAPV, and
+//!   `move %ccr,<ea>` (taken as a save, never as a reader);
+//! - a copy that is itself the flag setter the reader wants: only a non-copy setter opens a window, so
+//!   `move; bcc` with no earlier setter is never reported;
+//! - flags that cross a basic block boundary (label or branch target): the window is closed there;
+//! - only the first reader after a window is reported (see `one_setter_two_readers_reports_once`).
 
 use std::collections::HashSet;
 use std::fmt;
@@ -133,6 +141,15 @@ fn is_restore(i: &Insn) -> bool {
     is_move(i) && matches!(destination(&i.operands), "%ccr" | "%sr")
 }
 
+/// True for a bare address register operand (`%a0`..`%a7`, `%sp`, `%fp`): MOVEA, ADDA... leave CCR alone there.
+/// A memory operand built on one (`%sp@-`, `%a0@+`, `%a0@(4)`, `%fp@(-4)`) is not bare.
+fn is_bare_address_register(op: &str) -> bool {
+    matches!(
+        op,
+        "%a0" | "%a1" | "%a2" | "%a3" | "%a4" | "%a5" | "%a6" | "%a7" | "%sp" | "%fp"
+    )
+}
+
 /// Copy-class: the instructions LLVM emits as register copies or constants, which rewrite N Z V C.
 fn is_copy(i: &Insn) -> bool {
     let m = i.mnemonic.as_str();
@@ -147,12 +164,9 @@ fn is_copy(i: &Insn) -> bool {
             return false;
         }
         let d = destination(&i.operands);
-        // MOVE to An is MOVEA (spelled movea by objdump, but stay safe); to SR/CCR/USP is not a data move.
-        return !(d.starts_with("%a")
-            || d.starts_with("%sp")
-            || d == "%sr"
-            || d == "%ccr"
-            || d == "%usp");
+        // MOVE to a bare An is MOVEA (spelled movea by objdump, but stay safe); to SR/CCR/USP is not a data move.
+        // A memory destination (`%sp@-`, `%a0@+`) is a real MOVE and rewrites the codes.
+        return !(is_bare_address_register(d) || matches!(d, "%sr" | "%ccr" | "%usp"));
     }
     false
 }
@@ -168,10 +182,9 @@ fn is_other_setter(i: &Insn) -> bool {
         "swap", "mulu", "muls", "divu", "divs", "tas", "abcd", "sbcd",
     ];
     let m = i.mnemonic.as_str();
-    if let Some(b) = base(m, &["addq", "subq"]) {
-        let _ = b;
-        return !destination(&i.operands).starts_with("%a")
-            && !destination(&i.operands).starts_with("%sp");
+    if base(m, &["addq", "subq"]).is_some() {
+        // ADDQ/SUBQ to a bare An leaves the codes alone; to memory (`addql #1,%a0@`) they set them.
+        return !is_bare_address_register(destination(&i.operands));
     }
     base(m, &SETTERS).is_some() || base(m, &MORE).is_some()
 }
@@ -244,11 +257,11 @@ fn split_sections(text: &str) -> Vec<Section> {
         // Function header: `00000000 <name>:`
         if let Some((addr, rest)) = line.split_once(' ')
             && let Some(name) = rest.strip_prefix('<').and_then(|r| r.strip_suffix(">:"))
-            && u64::from_str_radix(addr, 16).is_ok()
+            && let Ok(addr) = u64::from_str_radix(addr, 16)
         {
             function = name.to_string();
             if let Some(s) = current.as_mut() {
-                s.labels.insert(u64::from_str_radix(addr, 16).unwrap_or(0));
+                s.labels.insert(addr);
             }
             continue;
         }
@@ -262,6 +275,11 @@ fn split_sections(text: &str) -> Vec<Section> {
     }
     out.extend(current);
     out
+}
+
+/// Number of instructions decoded in a listing (0 means the input was not a disassembly: nothing was checked).
+pub fn count_instructions(text: &str) -> usize {
+    split_sections(text).iter().map(|s| s.insns.len()).sum()
 }
 
 /// Runs the requested checks over a whole listing.
@@ -440,6 +458,50 @@ Disassembly of section .text.f:\n\n00000000 <f>:\n";
     }
 
     #[test]
+    fn memory_destinations_are_copies() {
+        for t in [
+            "movel %d1,%sp@-",
+            "movel %d0,%a0@+",
+            "movel %d0,%a0@(4)",
+            "movel %d0,%fp@(-4)",
+            "movew %d0,%a1@",
+        ] {
+            assert_eq!(
+                ccr(&["cmpl %d1,%d0", t, "bnes 10 <f+0x10>"]).len(),
+                1,
+                "{t}"
+            );
+        }
+        // A save to the stack is not a copy (is_save).
+        assert!(ccr(&["cmpl %d1,%d0", "movew %sr,%sp@-", "bnes 10 <f+0x10>"]).is_empty());
+    }
+
+    #[test]
+    fn addq_subq_to_memory_set_flags() {
+        // addq to memory is a setter: the copy before it is not blamed...
+        assert!(
+            ccr(&[
+                "cmpl %d1,%d0",
+                "movel %d1,%d2",
+                "addql #1,%a0@",
+                "bnes 10 <f+0x10>"
+            ])
+            .is_empty()
+        );
+        // ...and one after it is.
+        assert_eq!(
+            ccr(&["addql #1,%a0@", "movel %d1,%d2", "bnes 10 <f+0x10>"]).len(),
+            1
+        );
+        assert_eq!(
+            ccr(&["subql #1,%a0@(4)", "movel %d1,%d2", "bnes 10 <f+0x10>"]).len(),
+            1
+        );
+        // to a bare address register: transparent, no window opened
+        assert!(ccr(&["addqw #1,%a0", "movel %d1,%d2", "bnes 10 <f+0x10>"]).is_empty());
+    }
+
+    #[test]
     fn save_restore_bracket_is_accepted() {
         let ok = [
             "cmpib #24,%d5",
@@ -538,6 +600,32 @@ Disassembly of section .text.f:\n\n00000000 <f>:\n";
             },
         );
         assert_eq!(f.len(), 3, "{f:?}");
+    }
+
+    #[test]
+    fn real_objdump_listing_is_parsed_and_clean() {
+        // Produced by `m68k-elf-objdump -d -m68000` (SGDK image) on out/libmpcore.a of this tree: archive header,
+        // sections, continuation lines (bytes only).
+        let text = include_str!("../tests/mpcore.objdump");
+        let n = count_instructions(text);
+        assert!(n > 200, "only {n} instructions decoded");
+        let f = scan(
+            text,
+            Checks {
+                long_branches: true,
+                ccr_clobber: true,
+            },
+        );
+        assert!(f.is_empty(), "{f:?}");
+    }
+
+    #[test]
+    fn count_is_zero_without_instructions() {
+        assert_eq!(
+            count_instructions("mpcore.o:     file format elf32-m68k\n"),
+            0
+        );
+        assert_eq!(count_instructions(&listing(&["rts", "nop"])), 2);
     }
 
     #[test]

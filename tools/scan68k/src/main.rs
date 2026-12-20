@@ -1,6 +1,7 @@
 //! Usage: `m68k-elf-objdump -d -m68000 LIB.a | scan68k [--no-long] [--no-ccr]`
 //!
 //! Prints one line per finding and exits with status 1 if there is any (see the library for the two checks).
+//! Exit status 2: bad argument, unreadable input, or an input with no decoded instruction (nothing was checked).
 
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
@@ -28,6 +29,12 @@ fn main() -> ExitCode {
     }
     if !text.contains("file format") {
         eprintln!("scan68k: input is not an objdump listing");
+        return ExitCode::from(2);
+    }
+    if scan68k::count_instructions(&text) == 0 {
+        eprintln!(
+            "scan68k: no instruction decoded in the listing (empty library or wrong objdump format)"
+        );
         return ExitCode::from(2);
     }
     let findings = scan68k::scan(&text, checks);
