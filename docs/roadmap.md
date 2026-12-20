@@ -30,17 +30,30 @@ Reprend aussi les points ouverts de l'essai (écart de la démo 5, mesure de vit
 Workspace Cargo (crates du cœur, de la frontière et des tests différentiels), outil de table de disposition
 (ADR 0003), banc de tests différentiels (ADR 0004), intégration au Makefile, partie de référence dans l'émulateur.
 
+## Étape 3 bis — Déblocage 68000 (en cours, avant le groupe 2 du palier 1)
+
+`effects` est exact sur PC mais faux sur 68000 : bug LLVM #152816 (motif CCR), corrigé en amont mais absent de la
+nightly. Décision : ADR 0007 ; plan et critères : `docs/research/plan-essai-llc.md`.
+
+1. `llc` de LLVM main épinglé, construit sur OVH (en cours).
+2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust.
+3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7).
+4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ; `socle` poussé ensuite.
+
+Le groupe 2 du palier 1 ne commence qu'après le point 3.
+
 ## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
 
 Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
 
-1. `rng` ✅, `effects`, `regions`
+1. `rng` ✅, `effects`, `regions` (exacts sur PC, en attente du déblocage 68000)
 2. `opinion`, `economy`, `parliament`, `senate`
 3. `laws`, `events` (données encore générées en C), `actions`
 4. `budget`, `institutions`, `cohab`, `election`
 5. `sim` (le tour de jeu)
 
-Chaque module est **traduit** quand ses tests différentiels passent et que la partie de référence est identique.
+Chaque module est **traduit** quand ses tests différentiels passent, que son banc 68000 est vert (ADR 0007) et que
+la partie de référence est identique.
 
 **En parallèle : essai « Rust → SGDK »** (condition du palier 3, ADR 0006, plan dans
 `docs/research/plan-essai-sgdk.md`), sur l'écran d'aide : étape A, banc d'appels jetable C contre Rust sur les vraies
@@ -56,7 +69,9 @@ Le minimum de Python et de C, y compris dans les outils. À réécrire en Rust, 
 2. Le générateur de contenu de la référence (`tools/content/gen_content.py`) → générateur Rust, au palier 2.
 3. Le pilote de la partie de référence (`tests/partie/`, en C) → Rust quand tout le cœur sera traduit (le pilote
    n'appelle que l'API du cœur).
-4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche.
+4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche. Fait :
+   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007). Ensuite : le pilote du banc 68000,
+   puis `scripts/core68k.sh` et `scripts/scan68k.sh` (enveloppe Docker) en `cargo xtask`.
 
 Les outils Python de la référence pour les graphismes, la musique et les voix (`tools/art`, `tools/music`…)
 restent utilisés tels quels tant que leurs sorties ne changent pas ; leur réécriture est à décider plus tard.
@@ -74,4 +89,4 @@ De bas en haut (ADR 0006), au-dessus de `sgdk-sys` : SRAM (`src/save/sram*.c`) e
 Le C restant est limité aux trois cas de l'ADR 0005.
 
 **Terminé**, pour un lot de n'importe quel palier : `make check` vert, relecture conforme, et la part de Rust
-(`scripts/rust_ratio.sh`) donnée avant et après ; `make partie68k` à la fin de chaque lot.
+(`scripts/rust_ratio.sh`) donnée avant et après ; `make banc68k` et `make partie68k` à la fin de chaque lot.
