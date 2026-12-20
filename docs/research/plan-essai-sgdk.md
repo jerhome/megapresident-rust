@@ -233,7 +233,7 @@ Limite : 3 cycles de la boucle d'échec par étape, puis l'utilisateur.
 | Rendu, étape B | aide page 3 et page 8 : 3 captures C et 3 hybrides, les 6 identiques |
 | Non-régression | démos 1, 3, 5 et 8 figées : identiques ; un écart limité à un élément animé n'est admis que si le nombre d'images perdues diffère, et il est consigné |
 | Manette | le script atteint la bonne page (prouvé par l'image) ; lecture réelle de la manette : essai manuel par l'utilisateur dans BlastEm |
-| Liens | `scripts/scan_long_branches.sh` : aucun `BRA.L` ; aucune `R_68K_PC16` ; aucun symbole de `compiler_builtins` |
+| Liens | `scripts/scan68k.sh` : aucun `BRA.L` ; aucune `R_68K_PC16` ; aucun symbole de `compiler_builtins` |
 | C ajouté | 0 ligne de C écrite à la main dans la ROM hybride, hors fichier de gel |
 | `unsafe` | seulement dans `sgdk-sys` et `mp-ffi`, un `// SAFETY:` par bloc |
 | Vitesse, étape A | 100 appels de `bench_draw`, durée lue par `getSubTick` : Rust ≤ 125 % du C |
