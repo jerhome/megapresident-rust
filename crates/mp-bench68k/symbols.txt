@@ -1,0 +1,5 @@
+# Exported symbols of the translated modules, renamed ref_<symbol> when the C reference is compiled for the bench.
+# One line per module: <name of src/sim/<name>.c> <symbols...>. Read by build.rs (PC) and by the ROM build.
+rng rng_seed rng_next rng_below rng_range
+effects sim_effect_elec sim_effect_scale sim_apply_effect sim_apply_effects
+regions region_profiles sim_region_popularity sim_region_gap_target sim_region_init sim_region_update
