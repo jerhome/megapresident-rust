@@ -94,3 +94,15 @@ scanner y échoue.
   Il faut ~150 s de BlastEm (le banc a besoin de plus de 45 s ; 12 s ne suffisent pas).
 - `make check` vert avec `LLC=/workspace/other/llvm-m68k/bin/llc`.
 - `make partie68k` : écrans finaux atteints (96 s dans chaque ROM), **0 pixel de différence**, 325 s au total.
+
+## Banc 68000 : essai à blanc sans le `llc` épinglé (2026-12-21, ticket #2)
+
+Faite sur un Mac (Docker Desktop, image SGDK épinglée, BlastEm 0.6.2 Linux dans un conteneur), avec le `llc` de la
+nightly, donc avec le bug #152816. But : éprouver la ROM et le pilote, pas les modules.
+
+- Liaison SGDK correcte (référence C renommée, banc, `libmpcore.a`), symboles attendus présents, ROM de 128 Kio.
+- BlastEm `-D -b` sans écran : points d'arrêt, écriture du masque et lecture du rapport en RAM fonctionnent.
+- Verdicts **sans valeur** : rouge dès les premiers cas, sans octet différent. Le scanner trouve 21 motifs CCR dans le
+  banc lui-même (dont ses comparaisons) et 7 dans `mp-ffi`. Aucune combinaison essayée de `opt` (`O1` à `O3`) et de `llc`
+  (`-O0` à `-O2`) n'en est exempte (8 au mieux) : le banc exige le `llc` épinglé.
+- Durée par module avec un banc exact : non mesurée.

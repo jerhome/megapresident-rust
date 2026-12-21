@@ -13,8 +13,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a] [MODULE...]
+pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin] [MODULE...]
       LIBMPCORE.a : bibliothèque testée (défaut out/libmpcore.a, faite par make core68k)
+      ROM.bin : rejoue une ROM du banc déjà construite (ROM.sym à côté), sans rien compiler
       environnement : LLC (llc épinglé), REF_DIR (défaut out/ref), BLASTEM, BANC_TIMEOUT (secondes par module, 300)";
 
 /// Exception entry points of the SGDK boot code: reaching one is a crash.
@@ -30,16 +31,20 @@ const EXCEPTIONS: [&str; 7] = [
 
 struct Options {
     lib: PathBuf,
+    rom: Option<PathBuf>,
     modules: Vec<usize>,
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
     let mut lib = PathBuf::from("out/libmpcore.a");
+    let mut rom = None;
     let mut modules = Vec::new();
     let mut args = args.iter();
     while let Some(a) = args.next() {
         if a == "--lib" {
             lib = args.next().ok_or("--lib: chemin manquant")?.into();
+        } else if a == "--rom" {
+            rom = Some(args.next().ok_or("--rom: chemin manquant")?.into());
         } else if let Some(i) = MODULES.iter().position(|m| m == a) {
             modules.push(i);
         } else {
@@ -52,7 +57,7 @@ fn options(args: &[String]) -> Result<Options, String> {
     if modules.is_empty() {
         modules = (0..MODULES.len()).collect();
     }
-    Ok(Options { lib, modules })
+    Ok(Options { lib, rom, modules })
 }
 
 /// `Ok(true)` if every module is green.
@@ -73,9 +78,15 @@ pub fn main(args: &[String]) -> Result<bool, String> {
             .map_err(|_| format!("BANC_TIMEOUT invalide : {s}"))?,
         Err(_) => 300,
     };
-    let start = Instant::now();
-    let rom = build(&root, &options.lib)?;
-    println!("banc68k: ROM construite ({} s)", start.elapsed().as_secs());
+    let rom = match options.rom {
+        Some(rom) => rom,
+        None => {
+            let start = Instant::now();
+            let rom = build(&root, &options.lib)?;
+            println!("banc68k: ROM construite ({} s)", start.elapsed().as_secs());
+            rom
+        }
+    };
     let text = read(&rom.with_extension("sym"))?;
     let symbols = Symbols::parse(&text)?;
     let mut green = true;
