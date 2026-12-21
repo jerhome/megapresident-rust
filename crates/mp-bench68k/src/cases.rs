@@ -1,8 +1,9 @@
 //! Inputs of each module: bounds of every argument, then [`RANDOM_CASES`] pseudo-random cases per function.
 
 use crate::abi::*;
-use crate::{Bench, Differs, Func, RANDOM_CASES, State};
+use crate::{Bench, Differs, Func, MODULES, RANDOM_CASES, State};
 use mp_core::effects::EFF_COUNT;
+use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
 use mp_core::sim_state::{Effect, REG_COUNT};
 
@@ -70,10 +71,24 @@ fn bound_states() -> [State; 4] {
     })
 }
 
-pub fn all(b: &mut Bench) -> Outcome {
-    rng(b)?;
-    effects(b)?;
-    regions(b)
+/// In the order of [`MODULES`].
+const RUNNERS: [fn(&mut Bench) -> Outcome; MODULES.len()] = [rng, effects, regions];
+
+pub fn run(b: &mut Bench, modules: u16) -> Outcome {
+    for (i, runner) in RUNNERS.iter().enumerate() {
+        if modules & (1 << i) != 0 {
+            runner(b)?;
+        }
+    }
+    Ok(())
+}
+
+/// Field by field, bytes in loops: the derived `==` would call `memcmp` (see `State::same`).
+fn same_profile(a: &RegionProfile, b: &RegionProfile) -> bool {
+    a.weight.iter().zip(&b.weight).all(|(x, y)| x == y)
+        && a.sens.iter().zip(&b.sens).all(|(x, y)| x == y)
+        && a.sens_unemp == b.sens_unemp
+        && a.pop_share == b.pop_share
 }
 
 fn rng_ptr(s: &mut State) -> *mut Rng {
@@ -339,7 +354,7 @@ fn regions(b: &mut Bench) -> Outcome {
             [i as u32, 0, 0],
             &State::ZERO,
             |_| 1,
-            |_| (c == rust) as u32,
+            |_| same_profile(c, rust) as u32,
         )?;
     }
     for before in &bound_states() {

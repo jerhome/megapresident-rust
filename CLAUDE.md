@@ -97,7 +97,10 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
   traces identiques exigées. Dans `check`.
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
-- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k` doit échouer.
+- `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
+  `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
+  sans écran. Ajouter un module : `symbols.txt`, `NAMES` et `MODULES` (`report.rs`), `abi.rs`, `cases.rs`.
+- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k|banc68k` doit échouer.
 - `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert.**
 
 Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure

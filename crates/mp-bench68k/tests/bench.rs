@@ -1,11 +1,13 @@
 //! The bench itself, on the PC: green on the reference, red and precise on a wrong function.
 
-use mp_bench68k::{Bench, Func, GREEN, MAGIC, NAMES, RANDOM_CASES, RED, Report, State, run};
+use mp_bench68k::{
+    ALL_MODULES, Bench, Func, GREEN, MAGIC, NAMES, RANDOM_CASES, RED, Report, State, run,
+};
 
 #[test]
 fn every_module_is_green_with_enough_cases() {
     let mut r = Report::new();
-    run(&mut r);
+    run(&mut r, ALL_MODULES);
     let name = NAMES[r.func as usize];
     assert_eq!(
         (r.magic, r.verdict),
@@ -65,4 +67,14 @@ fn a_wrong_return_value_is_red() {
     let wrong = b.case(Func::EffectScale, [1, 0, 0], &State::ZERO, |_| 10, |_| 5);
     b.finish(wrong);
     assert_eq!((r.verdict, r.ret_c, r.ret_rust, r.n_diffs), (RED, 10, 5, 0));
+}
+
+#[test]
+fn the_mask_selects_the_modules() {
+    let mut r = Report::new();
+    run(&mut r, 0b010);
+    assert_eq!(r.verdict, GREEN);
+    for (n, name) in r.calls.iter().zip(NAMES) {
+        assert_eq!(*n > 0, name.0 == "effects", "{name:?}");
+    }
 }

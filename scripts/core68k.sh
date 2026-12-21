@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: core68k.sh OUT.a [LLC]
-# Builds mp-ffi (with core, build-std) for the plain 68000 into OUT.a.
+# Usage: core68k.sh OUT.a [LLC] [PACKAGE]
+# Builds PACKAGE (default mp-ffi; mp-bench68k for the 68000 bench; with core, build-std) for the plain 68000 into OUT.a.
 #  - LLC set (path of an up-to-date llc, M68k, with the fix of LLVM #152816): rustc stops after the fat-LTO input
 #    (-C save-temps keeps the merged module "lto.after-restriction.bc"), opt runs the same LTO pipeline rustc would
 #    (lto<O2>; the functions carry optsize), the given llc makes the object. With rustc's own llc (23.1.6) this chain
@@ -14,12 +14,13 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 OUT=$(realpath -m "${1:?OUT.a}")
 LLC=${2:-}
+PKG=${3:-mp-ffi}
 TARGET=m68k-unknown-none-elf
 cd "$ROOT"
 mkdir -p "$(dirname "$OUT")"
 if [ -z "$LLC" ]; then
-  cargo build --release -p mp-ffi --target $TARGET -Zbuild-std=core
-  scripts/strip_builtins.sh target/$TARGET/release/libmp_ffi.a "$OUT"
+  cargo build --release -p $PKG --target $TARGET -Zbuild-std=core
+  scripts/strip_builtins.sh target/$TARGET/release/lib${PKG//-/_}.a "$OUT"
 else
   [ -x "$LLC" ] || { echo "core68k: llc not found or not executable: $LLC" >&2; exit 1; }
   WANT=$(tr -d '[:space:]' < tools/llvm-commit)
@@ -34,8 +35,8 @@ else
   REL=$TD/$TARGET/release
   # Deterministic input: drop the previous save-temps and force rustc to run again, then require exactly one .bc.
   find "$REL" -name '*lto.after-restriction.bc' -delete 2>/dev/null || true
-  cargo clean -q -p mp-ffi --release --target $TARGET --target-dir $TD 2>/dev/null || true
-  cargo rustc --release -p mp-ffi --target $TARGET -Zbuild-std=core --target-dir $TD --crate-type=staticlib \
+  cargo clean -q -p $PKG --release --target $TARGET --target-dir $TD 2>/dev/null || true
+  cargo rustc --release -p $PKG --target $TARGET -Zbuild-std=core --target-dir $TD --crate-type=staticlib \
     -- -C save-temps
   mapfile -t BCS < <(find "$REL" -name '*lto.after-restriction.bc')
   [ "${#BCS[@]}" -eq 1 ] || { echo "core68k: expected exactly one lto.after-restriction.bc under $REL, found ${#BCS[@]}: ${BCS[*]:-none}" >&2; exit 1; }

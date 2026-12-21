@@ -13,110 +13,12 @@ mod cases;
 
 use mp_core::sim_state::Country;
 
-pub const MAGIC: u32 = 0x4D50_4236; // "MPB6"
-pub const RUNNING: u16 = 1;
-pub const GREEN: u16 = 2;
-pub const RED: u16 = 3;
+mod report;
+
+pub use report::*;
 
 /// Pseudo-random cases per function, on top of the bounds.
 pub const RANDOM_CASES: u32 = 10_000;
-pub const MAX_DIFFS: usize = 8;
-
-/// Compared functions, in the order of [`NAMES`] and [`Report::calls`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u16)]
-pub enum Func {
-    RngSeed,
-    RngNext,
-    RngBelow,
-    RngRange,
-    EffectElec,
-    EffectScale,
-    ApplyEffect,
-    ApplyEffects,
-    RegionProfiles,
-    RegionPopularity,
-    RegionGapTarget,
-    RegionInit,
-    RegionUpdate,
-}
-
-/// (module, function), indexed by [`Func`].
-pub const NAMES: [(&str, &str); 13] = [
-    ("rng", "rng_seed"),
-    ("rng", "rng_next"),
-    ("rng", "rng_below"),
-    ("rng", "rng_range"),
-    ("effects", "sim_effect_elec"),
-    ("effects", "sim_effect_scale"),
-    ("effects", "sim_apply_effect"),
-    ("effects", "sim_apply_effects"),
-    ("regions", "region_profiles"),
-    ("regions", "sim_region_popularity"),
-    ("regions", "sim_region_gap_target"),
-    ("regions", "sim_region_init"),
-    ("regions", "sim_region_update"),
-];
-
-/// One byte of the state that differs.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default)]
-pub struct ByteDiff {
-    pub offset: u16,
-    pub before: u8,
-    pub c: u8,
-    pub rust: u8,
-    pub pad: u8,
-}
-
-/// Result block, read in RAM by the driver (big-endian on the 68000, no implicit padding).
-#[repr(C)]
-#[derive(Clone, Debug)]
-pub struct Report {
-    pub magic: u32,
-    pub verdict: u16,
-    /// Function of the current (or failing) case, a [`Func`].
-    pub func: u16,
-    /// Number of the case within the function, from 0.
-    pub case: u32,
-    pub args: [u32; 3],
-    pub ret_c: u32,
-    pub ret_rust: u32,
-    /// Differing bytes in the state; only the first [`MAX_DIFFS`] are in `diffs`.
-    pub n_diffs: u32,
-    pub diffs: [ByteDiff; MAX_DIFFS],
-    /// Cases found identical, per function.
-    pub calls: [u32; NAMES.len()],
-}
-
-impl Report {
-    pub const fn new() -> Self {
-        Report {
-            magic: 0,
-            verdict: 0,
-            func: 0,
-            case: 0,
-            args: [0; 3],
-            ret_c: 0,
-            ret_rust: 0,
-            n_diffs: 0,
-            diffs: [ByteDiff {
-                offset: 0,
-                before: 0,
-                c: 0,
-                rust: 0,
-                pad: 0,
-            }; MAX_DIFFS],
-            calls: [0; NAMES.len()],
-        }
-    }
-}
-
-impl Default for Report {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 const WORDS: usize = size_of::<Country>() / 4;
 const _: () = assert!(size_of::<Country>().is_multiple_of(4) && align_of::<Country>() <= 4);
@@ -124,7 +26,7 @@ const _: () = assert!(size_of::<Country>().is_multiple_of(4) && align_of::<Count
 /// Raw state: whole words, so padding bytes are initialized and compared too. `Country` holds only integers, so
 /// any content is a valid `Country` (and, for its first bytes, a valid `Rng`).
 #[repr(C, align(4))]
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub struct State(pub [u32; WORDS]);
 
 impl State {
@@ -134,6 +36,11 @@ impl State {
         // SAFETY: same size, sufficient alignment (asserted above), exclusive borrow; integers only, so every bit
         // pattern is valid. Writing fields leaves the padding initialized in practice: it is never copied whole.
         unsafe { &mut *self.0.as_mut_ptr().cast::<Country>() }
+    }
+
+    /// Word by word: `==` on the array would call `memcmp`, which the SGDK libraries may not have.
+    fn same(&self, other: &State) -> bool {
+        self.0.iter().zip(&other.0).all(|(a, b)| a == b)
     }
 
     fn byte(&self, offset: usize) -> u8 {
@@ -188,7 +95,7 @@ impl<'a> Bench<'a> {
         self.rust = *before;
         let ret_c = reference(&mut self.c);
         let ret_rust = rust(&mut self.rust);
-        if ret_c == ret_rust && self.c == self.rust {
+        if ret_c == ret_rust && self.c.same(&self.rust) {
             self.report.calls[func as usize] = number + 1;
             return Ok(());
         }
@@ -221,26 +128,46 @@ impl<'a> Bench<'a> {
     }
 }
 
-/// Runs every translated module.
-pub fn run(report: &mut Report) {
+/// Runs the modules of the mask (see [`MODULES`]).
+pub fn run(report: &mut Report, modules: u16) {
     let mut bench = Bench::new(report);
-    let result = cases::all(&mut bench);
+    let result = cases::run(&mut bench, modules);
     bench.finish(result);
 }
 
-/// Result block of the ROM, found by the driver through its symbol.
+/// ROM side. The driver finds these symbols in the ROM and reads or writes them through the emulator.
 #[cfg(target_os = "none")]
-#[unsafe(no_mangle)]
-static mut mp_bench_report: Report = Report::new();
+mod rom {
+    use super::*;
 
-/// Entry point of the ROM; returns the verdict.
-#[cfg(target_os = "none")]
-#[unsafe(no_mangle)]
-pub extern "C" fn mp_bench_run() -> u16 {
-    // SAFETY: called once by the boot code, without interrupt handlers touching the report: exclusive access.
-    let report = unsafe { &mut *(&raw mut mp_bench_report) };
-    run(report);
-    report.verdict
+    #[unsafe(no_mangle)]
+    static mut mp_bench_report: Report = Report::new();
+
+    /// Modules to run; the driver overwrites it when the ROM reaches `mp_bench_run`.
+    #[unsafe(no_mangle)]
+    static mut mp_bench_modules: u16 = ALL_MODULES;
+
+    #[unsafe(no_mangle)]
+    #[inline(never)]
+    extern "C" fn mp_bench_run() {
+        // SAFETY: called once by `main`, no interrupt handler touches these statics: exclusive access. Volatile:
+        // the mask is written from outside the program.
+        let (report, modules) = unsafe {
+            (
+                &mut *(&raw mut mp_bench_report),
+                core::ptr::read_volatile(&raw const mp_bench_modules),
+            )
+        };
+        run(report, modules);
+    }
+
+    /// `int main(bool hard)` of SGDK, after the hardware and the static data are initialized.
+    #[unsafe(no_mangle)]
+    extern "C" fn main(_hard: u16) -> i32 {
+        mp_bench_run();
+        // The driver reads the verdict at the next vertical interrupt.
+        loop {}
+    }
 }
 
 #[cfg(target_os = "none")]
