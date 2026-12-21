@@ -106,3 +106,18 @@ nightly, donc avec le bug #152816. But : éprouver la ROM et le pilote, pas les 
   banc lui-même (dont ses comparaisons) et 7 dans `mp-ffi`. Aucune combinaison essayée de `opt` (`O1` à `O3`) et de `llc`
   (`-O0` à `-O2`) n'en est exempte (8 au mieux) : le banc exige le `llc` épinglé.
 - Durée par module avec un banc exact : non mesurée.
+
+## Banc 68000 avec le `llc` épinglé (2026-12-21, ticket #2)
+
+Même Mac, `llc` épinglé (`a3d24e4a4eb6`) lancé dans Docker ; scanner propre sur le banc et sur `mp-ffi`.
+
+| Essai | Résultat |
+|---|---|
+| `rng` | vert, 40 301 cas, 45,2 s |
+| `effects` | vert, 41 372 cas, 51,6 s |
+| `regions` | **pas de verdict** : délai de 150 s dépassé au cas 3 335 de `sim_region_init`, aucun écart jusque-là |
+| Contre-épreuve : `regions.c` modifié (inertie) | rouge, `sim_region_update`, en 1,0 s |
+| Contre-épreuve : `libmpcore.a` de rustc seul, `effects` | rouge, saut à une adresse invalide (BlastEm s'arrête), en 1,2 s |
+
+La durée visée (30 s par module) n'est pas tenue sur cette machine : à réduire, `regions` d'abord (13 cibles d'écart
+recalculées par cas).

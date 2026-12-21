@@ -38,7 +38,8 @@ else
   cargo clean -q -p $PKG --release --target $TARGET --target-dir $TD 2>/dev/null || true
   cargo rustc --release -p $PKG --target $TARGET -Zbuild-std=core --target-dir $TD --crate-type=staticlib \
     -- -C save-temps
-  mapfile -t BCS < <(find "$REL" -name '*lto.after-restriction.bc')
+  # No mapfile: the bash of macOS is 3.2.
+  BCS=(); while IFS= read -r f; do BCS+=("$f"); done < <(find "$REL" -name '*lto.after-restriction.bc')
   [ "${#BCS[@]}" -eq 1 ] || { echo "core68k: expected exactly one lto.after-restriction.bc under $REL, found ${#BCS[@]}: ${BCS[*]:-none}" >&2; exit 1; }
   W=$TD/llc; mkdir -p $W
   "$BIN/opt" -passes='lto<O2>' "${BCS[0]}" -o $W/lto.bc
