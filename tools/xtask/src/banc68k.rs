@@ -209,12 +209,9 @@ fn build(root: &Path, lib: &Path) -> Result<PathBuf, String> {
     if llc.is_empty() {
         return Err("LLC non défini : le banc se compile avec le llc épinglé (ADR 0007)".into());
     }
-    status(
-        Command::new(root.join("scripts/core68k.sh"))
-            .arg(&bench)
-            .args([llc.as_str(), "mp-bench68k"])
-            .current_dir(root),
-    )?;
+    if !crate::core68k::build(root, &bench, Some(Path::new(&llc)), "mp-bench68k")? {
+        return Err("le scanner 68000 refuse la bibliothèque du banc".into());
+    }
     copy(&bench, &stage.join("libmpbench.a"))?;
     let rom = out.join("rom.bin");
     status(

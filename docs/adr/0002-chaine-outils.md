@@ -17,7 +17,7 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
   `-C code-model=medium` (sinon des références relatives 16 bits vers `.rodata` débordent dans la ROM), dans
   `.cargo/config.toml`. Avec `llc`, le modèle de code passe par le bitcode : mesuré le 2026-12-20, aucune relocation
   `R_68K_PC16` dans `out/libmpcore.a` (74 `R_68K_32`).
-- **Chaîne de `make core68k` (depuis l'ADR 0007, `scripts/core68k.sh`)** : la génération de code de rustc n'est plus
+- **Chaîne de `make core68k` (depuis l'ADR 0007, `cargo xtask core68k`)** : la génération de code de rustc n'est plus
   employée pour le 68000. `cargo rustc ... -C save-temps` garde le module LLVM fusionné de la LTO complète
   (`*.lto.after-restriction.bc`, `core` compris) ; `opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly,
   dans `rust-toolchain.toml`) rejoue la passe LTO de rustc ; un `llc` de LLVM main épinglé par commit (variable
@@ -28,10 +28,10 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
   chaîne donne un objet identique octet pour octet à celui de rustc : elle ne change que la version de LLVM.
 - `__divsi3`, `__mulsi3`, `memcpy`… viennent de la libgcc et de la libmd de SGDK.
 - **Chemin rustc seul** (`LLC=` vide), gardé pour la contre-épreuve et pour les critères de sortie de l'ADR 0007 :
-  `compiler_builtins` est **retiré de l'archive** (`scripts/strip_builtins.sh`) avant l'édition de liens, car ses
+  `compiler_builtins` est **retiré de l'archive** (`cargo xtask core68k`) avant l'édition de liens, car ses
   alias utilisent `BRA.L`, une instruction 68020 ; `core` en contient aussi, dans des fonctions inutilisées :
   l'archive est réduite par `ld -r --gc-sections` aux seules fonctions atteintes depuis les exports C.
-- Chaque archive passe un **scanner en Rust** (`tools/scan68k`, lancé par `scripts/scan68k.sh` sur le désassemblage
+- Chaque archive passe un **scanner en Rust** (`tools/scan68k`, appelé par `cargo xtask core68k` sur le désassemblage
   de `m68k-elf-objdump -d -m68000` de l'image SGDK), qui remplace `scripts/scan_long_branches.sh`. Il refuse tout
   branchement long `0x6xFF`, tout mot que le 68000 ne décode pas et, depuis l'ADR 0007, le motif CCR (copie de
   registre entre la pose et la lecture des drapeaux, sauf encadrée par `move %sr` … `move …,%ccr`).

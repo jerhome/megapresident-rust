@@ -73,8 +73,8 @@ Le minimum de Python et de C, y compris dans les outils. À réécrire en Rust, 
 3. Le pilote de la partie de référence (`tests/partie/`, en C) → Rust quand tout le cœur sera traduit (le pilote
    n'appelle que l'API du cœur).
 4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche. Fait :
-   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007). Ensuite : le pilote du banc 68000,
-   puis `scripts/core68k.sh` et `scripts/scan68k.sh` (enveloppe Docker) en `cargo xtask`.
+   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007), le pilote du banc 68000
+   (`cargo xtask banc68k`), `core68k.sh`, `scan68k.sh` et `strip_builtins.sh` → `cargo xtask core68k`.
 
 Les outils Python de la référence pour les graphismes, la musique et les voix (`tools/art`, `tools/music`…)
 restent utilisés tels quels tant que leurs sorties ne changent pas ; leur réécriture est à décider plus tard.
