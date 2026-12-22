@@ -2,7 +2,7 @@
 //! cohab, sim_state}` (no export yet): C reference against Rust.
 //!
 //! Domain where the C is defined:
-//! - `sim_year`: `turns_per_year != 0`;
+//! - `sim_year`, `sim_quarter`: `turns_per_year != 0`;
 //! - `sim_law_adopt`: `law_id < 40`, `n_pending < 8`;
 //! - `sim_step`: `tpy != 0`, `acc + annual` fits in `i32`, not `i32::MIN` with `tpy == -1`;
 //! - everything else: every value (`sim_abs16(i16::MIN)` is an implementation-defined conversion, which wraps
@@ -481,5 +481,150 @@ fn law_and_mandate_leaves() {
         ],
         200_000,
         1_000_000,
+    );
+}
+
+fn pillar_progress(calls: &mut Calls, seen: &mut Calls, c: &Country) {
+    let (mut exact, mut wrapped, mut narrow) = (0i32, 0i16, false);
+    for (p, start) in c.pillars.iter().zip(&c.pillars_start) {
+        let d = i32::from(*p) - i32::from(*start);
+        narrow |= i16::try_from(d).is_err();
+        exact += i32::from(d as i16);
+        wrapped = wrapped.wrapping_add(d as i16);
+    }
+    if narrow {
+        seen.tick("difference over 16 bits");
+    }
+    seen.tick(if exact == i32::from(wrapped) {
+        "sum in 16 bits"
+    } else {
+        "sum over 16 bits"
+    });
+    let input = || format!("pillars={:?}, start={:?}", c.pillars, c.pillars_start);
+    let (a, b) = (refc::sim::pillar_progress(c), sim_pillar_progress(c));
+    same(calls, "sim", "sim_pillar_progress", input, a, b);
+}
+
+fn theme_bonus(calls: &mut Calls, seen: &mut Calls, c: &Country, theme: u8, e: u8) {
+    let input = || format!("theme={theme}, e={e}, country={c:?}");
+    let (a, b) = (
+        refc::sim::theme_bonus(c, theme, e),
+        sim_theme_bonus(c, theme, e),
+    );
+    seen.tick(match theme {
+        THEME_EMPLOI => "emploi",
+        THEME_SECURITE => "securite",
+        THEME_POUVOIR_ACHAT => "pouvoir d'achat",
+        THEME_ECOLOGIE => "ecologie",
+        THEME_SANTE_RETRAITES => "sante et retraites",
+        THEME_NONE => "no theme",
+        _ => "unknown theme",
+    });
+    same(calls, "sim", "sim_theme_bonus", input, a, b);
+}
+
+fn gauge_add(calls: &mut Calls, seen: &mut Calls, gauge: u8, d: i16) {
+    let (mut c, mut rust) = (gauge, gauge);
+    refc::sim::gauge_add(&mut c, d);
+    sim_gauge_add(&mut rust, d);
+    seen.tick(match c {
+        0 => "floor",
+        100 => "cap",
+        _ => "inside",
+    });
+    calls.tick("sim_gauge_add");
+    let input = || format!("gauge={gauge}, d={d}");
+    check(compare(
+        "sim_state",
+        "sim_gauge_add",
+        input,
+        "gauge",
+        c,
+        rust,
+    ));
+}
+
+/// Leaves of `sim` used by the election: `sim_quarter`, `sim_pillar_progress`, `sim_theme_bonus`, and
+/// `sim_gauge_add`.
+#[test]
+fn quarter_pillars_themes_and_gauges() {
+    let mut calls = Calls::default();
+    let mut seen = Calls::default();
+    let mut g = Gen::new(10);
+
+    let quarter = |calls: &mut Calls, c: &Country| {
+        let input = || format!("turns_per_year={}, turn={}", c.turns_per_year, c.turn);
+        let (a, b) = (refc::sim::quarter(c), sim_quarter(c));
+        same(calls, "sim", "sim_quarter", input, a, b);
+    };
+    let mut c = g.realistic();
+    for tpy in 1..=u8::MAX {
+        for turn in 0..=u8::MAX {
+            (c.turns_per_year, c.turn) = (tpy, turn);
+            quarter(&mut calls, &c);
+        }
+    }
+
+    for c in bounds() {
+        quarter(&mut calls, &c);
+        pillar_progress(&mut calls, &mut seen, &c);
+        for theme in 0..=u8::MAX {
+            for e in 0..=u8::MAX {
+                theme_bonus(&mut calls, &mut seen, &c, theme, e);
+            }
+        }
+    }
+    for k in 0..200_000u32 {
+        let mut c = g.country();
+        pillar_progress(&mut calls, &mut seen, &c);
+        // Every theme with every electorate, then any ids.
+        let (theme, e) = ((k % 6) as u8, (k / 6 % 6) as u8);
+        theme_bonus(&mut calls, &mut seen, &c, theme, e);
+        let (theme, e) = (g.any_u8(), g.any_u8());
+        theme_bonus(&mut calls, &mut seen, &c, theme, e);
+        // Large differences of the same sign.
+        for (p, start) in c.pillars.iter_mut().zip(c.pillars_start.iter_mut()) {
+            *p = g.range(5_000, i32::from(i16::MAX)) as i16;
+            *start = g.range(i32::from(i16::MIN), 0) as i16;
+        }
+        pillar_progress(&mut calls, &mut seen, &c);
+    }
+
+    let edges = [i16::MIN, i16::MIN + 1, i16::MAX - 1, i16::MAX];
+    for gauge in 0..=u8::MAX {
+        for d in (-300..=300).chain(edges) {
+            gauge_add(&mut calls, &mut seen, gauge, d);
+        }
+    }
+    for _ in 0..200_000 {
+        gauge_add(&mut calls, &mut seen, g.any_u8(), g.any_i16());
+    }
+
+    calls.require(
+        "sim election leaves",
+        &["sim_pillar_progress", "sim_theme_bonus", "sim_gauge_add"],
+        200_000,
+        1_000_000,
+    );
+    calls.require("sim election leaves", &["sim_quarter"], 255 * 256, 0);
+    seen.require(
+        "outcomes",
+        &[
+            "difference over 16 bits",
+            "sum in 16 bits",
+            "sum over 16 bits",
+            "emploi",
+            "securite",
+            "pouvoir d'achat",
+            "ecologie",
+            "sante et retraites",
+            "no theme",
+            "unknown theme",
+            "floor",
+            "cap",
+            "inside",
+        ],
+        1_000,
+        0,
     );
 }

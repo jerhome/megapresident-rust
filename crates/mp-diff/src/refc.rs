@@ -5,6 +5,7 @@
 
 use mp_core::actions::RefResult;
 use mp_core::budget::BudgetPlan;
+use mp_core::election::{CAND_POOL_COUNT, ELECTION_OPPONENTS, ElectionResult};
 use mp_core::events::{EVT_COUNT, EventDef, EventDefs};
 use mp_core::institutions::LegislativeResult;
 use mp_core::laws::{LOI_COUNT, LawDef};
@@ -100,6 +101,19 @@ unsafe extern "C" {
     fn ref_sim_change_pm(c: *mut Country, pm: u8) -> u8;
     fn ref_sim_law_sovereign(law_id: u8) -> u8;
     fn ref_law_mask_set(m: *mut LawMask, id: u8);
+
+    fn ref_sim_quarter(c: *const Country) -> u8;
+    fn ref_sim_pillar_progress(c: *const Country) -> i16;
+    fn ref_sim_theme_bonus(c: *const Country, theme: u8, e: u8) -> i16;
+    fn ref_sim_gauge_add(gauge: *mut u8, d: i16);
+
+    static ref_cand_orientation: [i8; CAND_POOL_COUNT as usize];
+    fn ref_sim_player_orientation(c: *const Country) -> i8;
+    fn ref_election_opponents(orientation: u8, out: *mut u8);
+    fn ref_sim_campaign_popularity(c: *const Country) -> i16;
+    fn ref_sim_election(c: *mut Country, out: *mut ElectionResult);
+    fn ref_sim_mandate_score(c: *const Country, reelected: u8) -> u16;
+    fn ref_sizeof_election_result() -> u32;
 
     static ref_event_defs: EventDefs;
     fn ref_event_get(id: u8) -> *const EventDef;
@@ -329,6 +343,70 @@ pub mod sim {
     pub fn law_sovereign(law_id: u8) -> u8 {
         // SAFETY: pure function; the C checks `law_id`.
         unsafe { ref_sim_law_sovereign(law_id) }
+    }
+
+    /// `turns_per_year` must not be 0.
+    pub fn quarter(c: &Country) -> u8 {
+        assert_ne!(c.turns_per_year, 0);
+        // SAFETY: as in `popularity`, the divisor is not 0.
+        unsafe { ref_sim_quarter(c) }
+    }
+
+    pub fn pillar_progress(c: &Country) -> i16 {
+        // SAFETY: as in `popularity`.
+        unsafe { ref_sim_pillar_progress(c) }
+    }
+
+    pub fn theme_bonus(c: &Country, theme: u8, e: u8) -> i16 {
+        // SAFETY: as in `popularity`; the C checks `theme` and `e`.
+        unsafe { ref_sim_theme_bonus(c, theme, e) }
+    }
+
+    pub fn gauge_add(gauge: &mut u8, d: i16) {
+        // SAFETY: `gauge` is valid and exclusive.
+        unsafe { ref_sim_gauge_add(gauge, d) }
+    }
+}
+
+/// C reference of `election.c`.
+pub mod election {
+    use super::*;
+
+    /// `sizeof(ElectionResult)` in the host C build.
+    pub fn result_size() -> u32 {
+        // SAFETY: no argument, no side effect.
+        unsafe { ref_sizeof_election_result() }
+    }
+
+    pub fn cand_orientation() -> &'static [i8; CAND_POOL_COUNT as usize] {
+        // SAFETY: a `const` table of the C, never written.
+        unsafe { &ref_cand_orientation }
+    }
+
+    pub fn player_orientation(c: &Country) -> i8 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_player_orientation(c) }
+    }
+
+    pub fn opponents(orientation: u8, out: &mut [u8; ELECTION_OPPONENTS]) {
+        // SAFETY: the C writes the 4 pool ids other than the excluded one.
+        unsafe { ref_election_opponents(orientation, out.as_mut_ptr()) }
+    }
+
+    pub fn campaign_popularity(c: &Country) -> i16 {
+        // SAFETY: as in `player_orientation`; `theme` is checked by the C.
+        unsafe { ref_sim_campaign_popularity(c) }
+    }
+
+    pub fn election(c: &mut Country, out: &mut ElectionResult) {
+        // SAFETY: both are valid exclusive `#[repr(C)]` structures (size checked by the tests); the only
+        // indices are pool ids built by the C.
+        unsafe { ref_sim_election(c, out) }
+    }
+
+    pub fn mandate_score(c: &Country, reelected: u8) -> u16 {
+        // SAFETY: as in `player_orientation`.
+        unsafe { ref_sim_mandate_score(c, reelected) }
     }
 }
 
