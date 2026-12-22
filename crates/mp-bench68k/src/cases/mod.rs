@@ -35,6 +35,7 @@ mod parliament;
 mod regions;
 mod rng;
 mod senate;
+mod sim;
 
 type Outcome = Result<(), Differs>;
 type Runner = fn(&mut Bench) -> Outcome;
@@ -54,6 +55,7 @@ const RUNNERS: &[(&str, Runner)] = &[
     ("regions", regions::run),
     ("rng", rng::run),
     ("senate", senate::run),
+    ("sim", sim::run),
 ];
 
 /// The runners in the order of [`MODULES`]; a module of `symbols.txt` without one does not compile. Built at compile
