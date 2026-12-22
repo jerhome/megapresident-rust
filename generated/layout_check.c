@@ -5,6 +5,7 @@
 
 #include "game/game_state.h"
 #include "sim/actions.h"
+#include "sim/budget.h"
 #include "sim/election.h"
 #include "sim/events.h"
 #include "sim/institutions.h"
@@ -207,3 +208,7 @@ MP_STRUCT(RefResult, 14, 2);
 MP_FIELD(RefResult, yes_elec, 0, 10);
 MP_FIELD(RefResult, yes, 10, 2);
 MP_FIELD(RefResult, adopted, 12, 1);
+
+/* BudgetPlan (sim/budget.h), Rust mp_core::budget::BudgetPlan */
+MP_STRUCT(BudgetPlan, 6, 1);
+MP_FIELD(BudgetPlan, lvl, 0, 6);

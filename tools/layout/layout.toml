@@ -289,3 +289,13 @@ fields = [
     { c = "yes", rust = "yes", type = "s16", offset = 10, size = 2 },
     { c = "adopted", rust = "adopted", type = "u8", offset = 12, size = 1 },
 ]
+
+[[struct]]
+c = "BudgetPlan"
+rust = "mp_core::budget::BudgetPlan"
+header = "sim/budget.h"
+size = 6
+align = 1
+fields = [
+    { c = "lvl", rust = "lvl", type = "s8[6]", offset = 0, size = 6 },
+]

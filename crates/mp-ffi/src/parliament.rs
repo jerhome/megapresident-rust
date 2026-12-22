@@ -39,6 +39,21 @@ pub unsafe extern "C" fn parl_threshold(c: *const Country, group: u8) -> i16 {
     parliament::parl_threshold(unsafe { &*c }, group)
 }
 
+/// Field by field, not `out.write(*v)`: like the C, the padding (offsets 5 and 21) is untouched.
+///
+/// # Safety
+/// `out` is aligned and writable for a `VoteResult`; it may be uninitialised.
+pub(crate) unsafe fn write_vote(out: *mut VoteResult, v: &VoteResult) {
+    // SAFETY: guaranteed by the caller; only raw pointers to the fields are made, nothing is read.
+    unsafe {
+        (&raw mut (*out).pour).write(v.pour);
+        (&raw mut (*out).score).write(v.score);
+        (&raw mut (*out).votes_pour).write(v.votes_pour);
+        (&raw mut (*out).votes_contre).write(v.votes_contre);
+        (&raw mut (*out).adopted).write(v.adopted);
+    }
+}
+
 /// # Safety
 /// `c` points to a valid `Country`. `out` points to a writable `VoteResult` outside `*c`; it may
 /// be uninitialised.
@@ -47,16 +62,9 @@ pub unsafe extern "C" fn parl_vote(c: *const Country, law_orientation: i8, out: 
     let mut v = VoteResult::default();
     // SAFETY: the C caller passes a valid pointer to a `Country` (sim/parliament.h contract).
     parliament::parl_vote(unsafe { &*c }, law_orientation, &mut v);
-    // Field by field, not `out.write(v)`: like the C, the padding (offsets 5 and 21) is untouched.
     // SAFETY: the C caller passes an aligned, writable `VoteResult` (sim/parliament.h contract),
-    // often an uninitialised local: only raw pointers to its fields are made, nothing is read.
-    unsafe {
-        (&raw mut (*out).pour).write(v.pour);
-        (&raw mut (*out).score).write(v.score);
-        (&raw mut (*out).votes_pour).write(v.votes_pour);
-        (&raw mut (*out).votes_contre).write(v.votes_contre);
-        (&raw mut (*out).adopted).write(v.adopted);
-    }
+    // often an uninitialised local.
+    unsafe { write_vote(out, &v) };
 }
 
 /// # Safety
