@@ -90,6 +90,15 @@ pub const PM_COUNT: u8 = 3;
 pub const PM_NONE: u8 = PM_COUNT;
 pub const PM_OPPOSITION: u8 = PM_COUNT + 1;
 
+// Campaign themes (THEME_*, `sim/ids_v1.h`; THEME_NONE, `sim/sim_state.h`).
+pub const THEME_EMPLOI: u8 = 0;
+pub const THEME_SECURITE: u8 = 1;
+pub const THEME_POUVOIR_ACHAT: u8 = 2;
+pub const THEME_ECOLOGIE: u8 = 3;
+pub const THEME_SANTE_RETRAITES: u8 = 4;
+pub const THEME_COUNT: u8 = 5;
+pub const THEME_NONE: u8 = THEME_COUNT;
+
 // Game status (STATUS_*).
 pub const STATUS_PLAYING: u8 = 0;
 pub const STATUS_DESTITUE: u8 = 1;
@@ -207,6 +216,12 @@ pub fn sim_clamp(v: i32, lo: i16, hi: i16) -> i16 {
     } else {
         v as i16
     }
+}
+
+/// `sim_gauge_add` (sim_state.h:180-183): adds points to a 0..100 gauge.
+#[inline(always)]
+pub fn sim_gauge_add(gauge: &mut u8, d: i16) {
+    *gauge = sim_clamp(*gauge as i32 + d as i32, 0, GAUGE_MAX) as u8;
 }
 
 /// `sim_abs16`: like the C, `i16::MIN` stays `i16::MIN`.
