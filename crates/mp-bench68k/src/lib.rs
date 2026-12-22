@@ -150,8 +150,8 @@ mod rom {
     #[unsafe(no_mangle)]
     #[inline(never)]
     extern "C" fn mp_bench_run() {
-        // SAFETY: called once by `main`, no interrupt handler touches these statics: exclusive access. Volatile:
-        // the mask is written from outside the program.
+        // SAFETY: called once by `main`, the interrupt handler does not touch these statics: exclusive access.
+        // Volatile: the mask is written from outside the program.
         let (report, modules) = unsafe {
             (
                 &mut *(&raw mut mp_bench_report),
@@ -161,11 +161,44 @@ mod rom {
         run(report, modules);
     }
 
+    /// Vertical interrupts between two ticks: about a second of video time.
+    const TICK_PERIOD: u16 = 64;
+
+    static mut FRAMES: u16 = 0;
+
+    /// The driver stops the ROM here to read the report, bench still running or not: an endless loop is seen too.
+    #[unsafe(no_mangle)]
+    #[inline(never)]
+    extern "C" fn mp_bench_tick() {
+        // SAFETY: only the interrupt handler uses `FRAMES`; volatile, so that the function keeps a body of its own.
+        unsafe { core::ptr::write_volatile(&raw mut FRAMES, 0) };
+    }
+
+    extern "C" fn on_vertical_interrupt() {
+        // SAFETY: only this handler uses `FRAMES`, and it does not nest.
+        let frames = unsafe { core::ptr::read_volatile(&raw const FRAMES) } + 1;
+        // SAFETY: as above.
+        unsafe { core::ptr::write_volatile(&raw mut FRAMES, frames) };
+        if frames == TICK_PERIOD {
+            mp_bench_tick();
+        }
+    }
+
+    unsafe extern "C" {
+        fn SYS_setVIntCallback(callback: extern "C" fn());
+        fn VDP_setEnable(value: bool);
+    }
+
     /// `int main(bool hard)` of SGDK, after the hardware and the static data are initialized.
     #[unsafe(no_mangle)]
     extern "C" fn main(_hard: u16) -> i32 {
+        // SAFETY: SGDK is initialized. Nothing is displayed, and a blank screen is cheaper to emulate.
+        unsafe {
+            VDP_setEnable(false);
+            SYS_setVIntCallback(on_vertical_interrupt);
+        }
         mp_bench_run();
-        // The driver reads the verdict at the next vertical interrupt.
+        // The driver reads the verdict at the next tick.
         loop {}
     }
 }

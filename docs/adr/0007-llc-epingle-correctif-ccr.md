@@ -94,8 +94,11 @@ décalages des octets différents avec valeur initiale, référence et Rust.
 **Précisions de réalisation** (2026-12-21, ticket #2 ; écarts avec le texte ci-dessus) :
 
 - BlastEm est lancé **sans écran** (`-b`) et piloté par son protocole GDB (`-D`) sur l'entrée et la sortie standard :
-  ni Xvfb, ni capture, ni affichage vert ou rouge. Le verdict est lu en RAM à chaque interruption verticale ; un
-  processus par module.
+  ni Xvfb, ni capture, ni affichage vert ou rouge. Le verdict est lu en RAM toutes les 64
+  interruptions verticales (`mp_bench_tick`, un arrêt coûtant plus que l'émulation d'une image) ; un processus par
+  module, deux à la fois.
+- Horloge du 68000 émulé multipliée par 7 (`m68k_divider 1`, configuration écrite par le pilote) : mêmes instructions,
+  moins de vidéo et de son à émuler. Le banc compare des résultats, il ne mesure pas de vitesse.
 - Générateur des entrées : xorshift 32 bits, et non celui de `mp-diff`, dont les produits de 64 bits seraient lents
   sur 68000.
 - Le banc est toujours compilé par le `llc` épinglé, même quand la bibliothèque testée ne l'est pas (`--lib`,

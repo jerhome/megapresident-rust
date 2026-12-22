@@ -121,3 +121,21 @@ Même Mac, `llc` épinglé (`a3d24e4a4eb6`) lancé dans Docker ; scanner propre 
 
 La durée visée (30 s par module) n'est pas tenue sur cette machine : à réduire, `regions` d'abord (13 cibles d'écart
 recalculées par cas).
+
+## Banc 68000 accéléré (2026-12-22, ticket #2)
+
+Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
+
+| Module | Avant | Lecture toutes les 64 images | et horloge 68000 ×7, deux modules à la fois |
+|---|---|---|---|
+| `rng` (40 301 cas) | 45,2 s | 8,6 s | 2,3 s |
+| `effects` (41 372 cas) | 51,6 s | 15,5 s | 2,8 s |
+| `regions` (40 157 cas) | délai dépassé | 73,3 s, vert | 14,4 s, vert |
+
+- Cause principale : le pilote arrêtait l'émulateur à chaque image (4 échanges GDB, plus de 6 ms) pour environ 2 ms
+  d'émulation.
+- Des émulateurs orphelins (conteneurs Docker survivant à leur client) doublent ou triplent ces durées : vérifier
+  qu'il n'en reste pas avant de mesurer.
+- Sur OVH (Linux, sans Docker autour de BlastEm, autres vérifications en parallèle) : 2,2 s, 2,4 s et 23,8 s.
+- Contre-épreuves rejouées avec ce pilote : `regions.c` modifié, rouge en 2,2 s ; bibliothèque de rustc seul, `effects`
+  rouge en 1,0 s.

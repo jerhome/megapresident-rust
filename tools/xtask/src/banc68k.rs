@@ -2,9 +2,9 @@
 //!
 //! 1. ROM: SGDK boot, C reference compiled by the GCC of SGDK with its symbols renamed `ref_*`, the bench, and
 //!    `libmpcore.a`, the very object linked into the game ROM.
-//! 2. One BlastEm per module, headless and at full speed (`-b`), driven through its GDB stub (`-D`).
-//! 3. The verdict is read in RAM at each vertical interrupt. A crash, an endless loop or an emulator that dies is a
-//!    failure, never a success.
+//! 2. One BlastEm per module, headless and at full speed (`-b`, fast 68000 clock), driven through its GDB stub (`-D`).
+//! 3. The verdict is read in RAM at each tick of the ROM (one vertical interrupt out of 64: a stop costs more than
+//!    the emulation of a frame). A crash, an endless loop or an emulator that dies is a failure, never a success.
 
 use crate::gdb::{Error, Gdb};
 use crate::report::{ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, RED, REPORT_SIZE, Report};
@@ -28,6 +28,10 @@ const EXCEPTIONS: [&str; 7] = [
     "_Line_1010_Emulation",
     "_Line_1111_Emulation",
 ];
+
+/// 68000 at the master clock instead of a seventh of it: same instructions, but far fewer video lines and sound
+/// samples to emulate for the same work (3 to 5 times faster). BlastEm has no option for it, only this file.
+const BLASTEM_CONFIG: &str = "clocks {\n\tm68k_divider 1\n\tmax_cycles 3420\n}\n";
 
 struct Options {
     lib: PathBuf,
@@ -89,18 +93,32 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     };
     let text = read(&rom.with_extension("sym"))?;
     let symbols = Symbols::parse(&text)?;
+    let home = root.join("out/banc68k/home");
+    write_config(&home)?;
+    let timeout = Duration::from_secs(timeout);
     let mut green = true;
-    for &module in &options.modules {
-        let start = Instant::now();
-        let outcome = play(
-            &blastem,
-            &rom,
-            &symbols,
-            module,
-            Duration::from_secs(timeout),
-        )?;
-        println!("{}", describe(module, &outcome, start.elapsed()));
-        green &= matches!(outcome, Outcome::Green(_));
+    // Two emulators at a time, no more: each one keeps a core busy.
+    for pair in options.modules.chunks(2) {
+        let results: Vec<_> = std::thread::scope(|scope| {
+            let threads: Vec<_> = pair
+                .iter()
+                .map(|&module| {
+                    let (blastem, rom, home, symbols) = (&blastem, &rom, &home, &symbols);
+                    scope.spawn(move || {
+                        let start = Instant::now();
+                        let outcome = play(blastem, rom, home, symbols, module, timeout);
+                        (module, outcome, start.elapsed())
+                    })
+                })
+                .collect();
+            threads.into_iter().map(|t| t.join()).collect()
+        });
+        for result in results {
+            let (module, outcome, time) = result.map_err(|_| "pilote interrompu (panique)")?;
+            let outcome = outcome?;
+            println!("{}", describe(module, &outcome, time));
+            green &= matches!(outcome, Outcome::Green(_));
+        }
     }
     println!("VERDICT : {}", if green { "VERT" } else { "ROUGE" });
     Ok(green)
@@ -108,6 +126,14 @@ pub fn main(args: &[String]) -> Result<bool, String> {
 
 fn read(path: &Path) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// `HOME` of the emulator, so that the player's own configuration is neither read nor touched.
+fn write_config(home: &Path) -> Result<(), String> {
+    let dir = home.join(".config/blastem");
+    std::fs::create_dir_all(&dir)
+        .and_then(|()| std::fs::write(dir.join("blastem.cfg"), BLASTEM_CONFIG))
+        .map_err(|e| format!("{}: {e}", dir.display()))
 }
 
 fn copy(from: &Path, to: &Path) -> Result<(), String> {
@@ -197,7 +223,7 @@ struct Symbols {
     run: u32,
     modules: u32,
     report: u32,
-    vint: u32,
+    tick: u32,
     exceptions: Vec<(u32, &'static str)>,
 }
 
@@ -225,7 +251,7 @@ impl Symbols {
             run: need("mp_bench_run")?,
             modules: need("mp_bench_modules")?,
             report: need("mp_bench_report")?,
-            vint: need("_VINT")?,
+            tick: need("mp_bench_tick")?,
             exceptions,
         })
     }
@@ -255,6 +281,7 @@ impl Drop for Emulator {
 fn play(
     blastem: &Path,
     rom: &Path,
+    home: &Path,
     symbols: &Symbols,
     module: usize,
     timeout: Duration,
@@ -263,6 +290,7 @@ fn play(
         // Headless, no speed limit; the frame count is only a far limit, `timeout` rules.
         .args(["-r", "E", "-D", "-b", "1000000000"])
         .arg(rom)
+        .env("HOME", home)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -283,7 +311,7 @@ fn watch(
     timeout: Duration,
 ) -> Result<Outcome, Error> {
     let deadline = Instant::now() + timeout;
-    // Beyond the deadline, one more interrupt is given to name the culprit.
+    // Beyond the deadline, one more tick is given to name the culprit.
     let limit = deadline + Duration::from_secs(10).min(timeout);
     for (address, _) in &symbols.exceptions {
         gdb.breakpoint(*address)?;
@@ -302,7 +330,7 @@ fn watch(
         }
     }
     gdb.write_u16(symbols.modules, 1 << module)?;
-    gdb.breakpoint(symbols.vint)?;
+    gdb.breakpoint(symbols.tick)?;
     loop {
         gdb.resume(limit)?;
         let pc = gdb.pc()?;
@@ -405,8 +433,8 @@ mod tests {
     use std::io::{Read, Write};
 
     const LISTING: &str = "00000200 T _start\n00000300 t _Address_Error\n00000310 t _Zero_Divide\n\
-                           00000400 T _VINT\n00001000 T mp_bench_run\ne0ff0100 D mp_bench_modules\n\
-                           e0ff0200 B mp_bench_report\n";
+                           00000400 T _VINT\n00001000 T mp_bench_run\n00001100 T mp_bench_tick\n\
+                           e0ff0100 D mp_bench_modules\ne0ff0200 B mp_bench_report\n";
     const REPORT_AT: usize = 0x200;
 
     fn encode(verdict: u16, func: u16, n_diffs: u32) -> Vec<u8> {
@@ -445,7 +473,11 @@ mod tests {
                 let packet = std::str::from_utf8(&buf[1..n - 3]).unwrap();
                 let hex = |s: &str| usize::from_str_radix(s, 16).unwrap();
                 let answer = match packet.split_at(1) {
-                    ("Z", _) => "OK".to_string(),
+                    // Four exchanges per frame cost three times the emulation itself.
+                    ("Z", at) => {
+                        assert!(!at.starts_with("0,400,"), "stops at every interrupt");
+                        "OK".to_string()
+                    }
                     ("c", _) => match stops.next() {
                         Some(next) => {
                             pc = next;
@@ -496,9 +528,9 @@ mod tests {
     }
 
     #[test]
-    fn green_after_a_few_interrupts_with_the_module_selected() {
+    fn green_after_a_few_ticks_with_the_module_selected() {
         let (outcome, ram) = follow(
-            &[0x1000, 0x400, 0x400, 0x400],
+            &[0x1000, 0x1100, 0x1100, 0x1100],
             encode(GREEN, 7, 0),
             false,
             5000,
@@ -512,7 +544,7 @@ mod tests {
 
     #[test]
     fn red_names_the_function_the_inputs_and_the_bytes() {
-        let (outcome, _) = follow(&[0x1000, 0x400], encode(RED, 6, 1), false, 5000);
+        let (outcome, _) = follow(&[0x1000, 0x1100], encode(RED, 6, 1), false, 5000);
         assert!(matches!(outcome, Outcome::Red(_)));
         let text = describe(1, &outcome, Duration::ZERO);
         for part in [
@@ -527,7 +559,7 @@ mod tests {
 
     #[test]
     fn an_exception_is_a_failure_with_its_culprit() {
-        let (outcome, _) = follow(&[0x1000, 0x400, 0x300], encode(1, 6, 0), false, 5000);
+        let (outcome, _) = follow(&[0x1000, 0x1100, 0x300], encode(1, 6, 0), false, 5000);
         let text = describe(1, &outcome, Duration::ZERO);
         assert!(
             matches!(outcome, Outcome::Crash("_Address_Error", _)),
@@ -538,27 +570,27 @@ mod tests {
 
     #[test]
     fn never_green_without_a_verdict() {
-        // Interrupts go on, the bench never ends.
-        let mut stops = vec![0x400; 200_000];
+        // Ticks go on, the bench never ends.
+        let mut stops = vec![0x1100; 200_000];
         stops[0] = 0x1000;
         let (outcome, _) = follow(&stops, encode(1, 6, 0), false, 100);
         assert!(matches!(outcome, Outcome::Hung(_)));
         // Silent emulator, then an emulator that quits.
-        let (outcome, _) = follow(&[0x1000, 0x400, 0x400], vec![], true, 100);
+        let (outcome, _) = follow(&[0x1000, 0x1100, 0x1100], vec![], true, 100);
         assert!(matches!(outcome, Outcome::Lost(Error::Timeout)));
-        let (outcome, _) = follow(&[0x1000, 0x400, 0x400], vec![], false, 5000);
+        let (outcome, _) = follow(&[0x1000, 0x1100, 0x1100], vec![], false, 5000);
         assert!(matches!(outcome, Outcome::Lost(Error::Broken(_))));
         // Green value without the magic word.
         let mut report = encode(GREEN, 0, 0);
         report[0] = 0;
-        let (outcome, _) = follow(&[0x1000, 0x400], report, false, 5000);
+        let (outcome, _) = follow(&[0x1000, 0x1100], report, false, 5000);
         assert!(matches!(outcome, Outcome::Lost(_)));
     }
 
     #[test]
     fn symbols_modules_and_renames() {
         let s = Symbols::parse(LISTING).unwrap();
-        assert_eq!((s.report, s.run, s.vint), (0xFF_0200, 0x1000, 0x400));
+        assert_eq!((s.report, s.run, s.tick), (0xFF_0200, 0x1000, 0x1100));
         assert!(Symbols::parse("00000400 T _VINT\n00000300 t _Address_Error\n").is_err());
         assert!(options(&["opinion".into()]).is_err());
         assert_eq!(options(&["regions".into()]).unwrap().modules, [2]);
