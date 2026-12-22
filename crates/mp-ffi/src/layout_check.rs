@@ -5,6 +5,7 @@
 use core::mem::{align_of, offset_of, size_of};
 
 use mp_core::actions::RefResult;
+use mp_core::budget::BudgetPlan;
 use mp_core::election::ElectionResult;
 use mp_core::events::EventChoice;
 use mp_core::events::EventCond;
@@ -197,3 +198,7 @@ check_struct!(RefResult, 14, 2);
 check_field!(RefResult, yes_elec, 0, 10);
 check_field!(RefResult, yes, 10, 2);
 check_field!(RefResult, adopted, 12, 1);
+
+// BudgetPlan (sim/budget.h)
+check_struct!(BudgetPlan, 6, 1);
+check_field!(BudgetPlan, lvl, 0, 6);
