@@ -31,7 +31,7 @@ mesurée par `m68k-elf-size` :
   calcul (`budget`) avant de trancher. Le profil du dépôt reste `"s"`.
 - Sans le ramasse-miettes, l'archive contient tout `core` (1,3 Mo d'objet, dont 12 fonctions inutilisées avec des
   `BRA.L`) : le scanner ne peut être exigeant que sur le code atteignable depuis les exports.
-- Le scanner (`scripts/scan_long_branches.sh`) ne signale rien sur les deux archives.
+- Le scanner (`scripts/scan68k.sh`, ex-`scan_long_branches.sh`) ne signale rien sur les deux archives.
 - Référence C : taille de `rng.c` seul non mesurée (GCC l'intègre à ses appelants) ; l'effet global est l'écart
   d'`_etext` ci-dessus.
 
@@ -55,3 +55,89 @@ Un échec de capture (fenêtre introuvable sur machine chargée) est réessayé 
 
 - `make test` : `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` passent.
 - `make test-hybrid` : 139 893 vérifications, 0 échec (tests C de v4.1, `rng.c` remplacé par la bibliothèque Rust).
+
+## Bug LLVM #152816 et chaîne « llc à jour » (2026-12-20)
+
+**Défaut.** LLVM (23.1.6, celui de la nightly épinglée) insère un `MOVE` de copie entre l'instruction qui pose les
+drapeaux et le `Bcc` qui les lit ; sur 68000 le `MOVE` réécrit N, Z, V, C (LLVM #152816, corrigé par la PR
+llvm/llvm-project#168485, fusionnée le 2026-08-02). Le correctif encadre la copie : `move %sr,<ea>` ...
+`move <ea>,%ccr`.
+
+**Scanner** (`tools/scan68k`, 13 tests unitaires ; remplace `scan_long_branches.sh`, branché sur `make core68k`) :
+signale `BRA/Bcc.L`, mots non décodables, et toute copie (`MOVE`, `MOVEQ`, `CLR`) entre un instruction qui pose les
+drapeaux et un `Bcc/Scc/DBcc` dans le même bloc, sauf si elle est entre un `move %sr` et le `move ...,%ccr`
+correspondant. Heuristique : elle peut signaler une copie voulue, et ne voit pas les lecteurs du bit X.
+
+| Archive | Constat du scanner |
+|---|---|
+| `out/libmpcore.a` du 2026-11-22 (rustc seul, rng+effects+regions) | 7 cas : 3 dans `effects::sim_apply_effect` (`subb #24,%d0 ; movel %d1,%d0 ; bhis`, `addl %d0,%d4 ; movew %d2,%d4 ; bmis`, `subl #2500,%d1 ; movel %d0,%d1 ; bcss`), 1 dans `sim_region_update`, 1 dans `sim_region_gap_target`, 2 dans `sim_region_popularity` ; aucun dans `rng` |
+| reconstruite aujourd'hui, rustc seul (`LLC=`) | les mêmes 7 cas (adresses décalées) |
+| chaîne rustc + opt + llc 23.1.6 (celui de rustc) | les mêmes 7 cas ; objet **identique octet pour octet** à celui de rustc (6 528 octets) : la chaîne reproduit rustc |
+| chaîne rustc + opt + llc 24.0.0git (a3d24e4a4eb6, assertions) | **aucun** ; le code contient des `movew %sr,%sp@-` ... `movew %sp@+,%ccr` autour des copies |
+
+**Chaîne** (`scripts/core68k.sh`, `make core68k LLC=<llc>`) : `cargo rustc -Zbuild-std=core ... -C save-temps`
+conserve le module fusionné d'avant l'optimisation LTO (`*.lto.after-restriction.bc`, 850 000 octets) ;
+`opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly, ajouté à `rust-toolchain.toml`) rejoue la passe LTO de
+rustc ; `llc -mtriple=m68k-unknown-none-elf -mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections` fait
+l'objet. `--emit=llvm-bc` seul ne convient pas : il donne le bitcode d'avant la LTO (12 464 octets, `core` en
+déclarations). `LLC=` (vide) garde l'ancien chemin (rustc seul + `strip_builtins`) pour la contre-épreuve : le
+scanner y échoue.
+
+| Mesure | Avant (rustc seul, `strip_builtins`) | Après (llc 24.0.0git) |
+|---|---|---|
+| `libmpcore.a` | 884 824 octets | 6 760 octets (`.text` 2 482 octets ; un seul objet : ni `compiler_builtins`, ni `core` inutilisé) |
+| `.text` de l'objet rustc seul | 2 636 octets (6 528 octets de fichier) | 2 482 octets |
+| ROM de la partie (hybride), `_etext` | n/d | 0x1F020 = 126 752 octets, contre 0x1FB94 = 129 940 octets pour la ROM 100 % C |
+
+- Banc 68000 jetable (`effects`, 256 clés scale/elec, 20 000 `apply_effect`, 5 000 `apply_effects`) : **fond vert**
+  avec la nouvelle bibliothèque ; avec l'ancienne : exception « attempted to execute code at unmapped or I/O address ».
+  Il faut ~150 s de BlastEm (le banc a besoin de plus de 45 s ; 12 s ne suffisent pas).
+- `make check` vert avec `LLC=/workspace/other/llvm-m68k/bin/llc`.
+- `make partie68k` : écrans finaux atteints (96 s dans chaque ROM), **0 pixel de différence**, 325 s au total.
+
+## Banc 68000 : essai à blanc sans le `llc` épinglé (2026-12-21, ticket #2)
+
+Faite sur un Mac (Docker Desktop, image SGDK épinglée, BlastEm 0.6.2 Linux dans un conteneur), avec le `llc` de la
+nightly, donc avec le bug #152816. But : éprouver la ROM et le pilote, pas les modules.
+
+- Liaison SGDK correcte (référence C renommée, banc, `libmpcore.a`), symboles attendus présents, ROM de 128 Kio.
+- BlastEm `-D -b` sans écran : points d'arrêt, écriture du masque et lecture du rapport en RAM fonctionnent.
+- Verdicts **sans valeur** : rouge dès les premiers cas, sans octet différent. Le scanner trouve 21 motifs CCR dans le
+  banc lui-même (dont ses comparaisons) et 7 dans `mp-ffi`. Aucune combinaison essayée de `opt` (`O1` à `O3`) et de `llc`
+  (`-O0` à `-O2`) n'en est exempte (8 au mieux) : le banc exige le `llc` épinglé.
+- Durée par module avec un banc exact : non mesurée.
+
+## Banc 68000 avec le `llc` épinglé (2026-12-21, ticket #2)
+
+Même Mac, `llc` épinglé (`a3d24e4a4eb6`) lancé dans Docker ; scanner propre sur le banc et sur `mp-ffi`.
+
+| Essai | Résultat |
+|---|---|
+| `rng` | vert, 40 301 cas, 45,2 s |
+| `effects` | vert, 41 372 cas, 51,6 s |
+| `regions` | **pas de verdict** : délai de 150 s dépassé au cas 3 335 de `sim_region_init`, aucun écart jusque-là |
+| Contre-épreuve : `regions.c` modifié (inertie) | rouge, `sim_region_update`, en 1,0 s |
+| Contre-épreuve : `libmpcore.a` de rustc seul, `effects` | rouge, saut à une adresse invalide (BlastEm s'arrête), en 1,2 s |
+
+La durée visée (30 s par module) n'est pas tenue sur cette machine : à réduire, `regions` d'abord (13 cibles d'écart
+recalculées par cas).
+
+## Banc 68000 accéléré (2026-12-22, ticket #2)
+
+Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
+
+| Module | Avant | Lecture toutes les 64 images | et horloge 68000 ×7, deux modules à la fois |
+|---|---|---|---|
+| `rng` (40 301 cas) | 45,2 s | 8,6 s | 2,3 s |
+| `effects` (41 372 cas) | 51,6 s | 15,5 s | 2,8 s |
+| `regions` (40 157 cas) | délai dépassé | 73,3 s, vert | 14,4 s, vert |
+
+- Cause principale : le pilote arrêtait l'émulateur à chaque image (4 échanges GDB, plus de 6 ms) pour environ 2 ms
+  d'émulation.
+- Des émulateurs orphelins (conteneurs Docker survivant à leur client) doublent ou triplent ces durées : vérifier
+  qu'il n'en reste pas avant de mesurer.
+- Sur OVH (Linux, sans Docker autour de BlastEm, autres vérifications en parallèle) : 2,2 s, 2,4 s et 23,8 s.
+- Contre-épreuves rejouées avec ce pilote : `regions.c` modifié, rouge en 2,2 s ; bibliothèque de rustc seul, `effects`
+  rouge en 1,0 s.
+- Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
+  tout avec `make -j3`.

@@ -16,6 +16,7 @@ Le code du jeu appartient aux autres agents : décris-leur le travail.
 
 ## Ce que tu fais
 
+- **Homogénéité** : signale tout ajout de Python, de C ou de shell (outillage compris) et propose sa version Rust.
 - **Indicateur** : part de Rust dans le code écrit à la main (hors SGDK, hors fichiers générés, hors `essai/`),
   par palier. Chaque rapport donne sa valeur avant/après.
 - **Contrôle** : tout fichier C ajouté ou conservé est classé (SGDK, démarrage, intermédiaire ABI, pas encore

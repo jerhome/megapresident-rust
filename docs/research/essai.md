@@ -33,11 +33,12 @@ ADR 0002 et 0003.
 3. **`compiler_builtins` contient du code 68020** : ses 92 alias (`__divsi3`, `__mulsi3`, `memcpy`, `sin`…) sont des
    sauts `BRA.L` (opcode `0x60FF`), lus par un 68000 comme un saut court vers une adresse impaire → Address Error
    au premier appel. `-C llvm-args=-disable-tail-calls` ne change rien. Correction : retirer `compiler_builtins`
-   de l'archive (`essai/strip_builtins.sh`) ; la libgcc et la libmd de SGDK fournissent ces fonctions. Notre propre
+   de l'archive (`essai/strip_builtins.sh`, devenu `scripts/strip_builtins.sh`, inutile avec la chaîne `llc` de
+   l'ADR 0007) ; la libgcc et la libmd de SGDK fournissent ces fonctions. Notre propre
    code ne contenait aucun `BRA.L`, mais la règle du point 4 le surveille.
-4. **Garde-fou** : `essai/scan_long_branches.sh` désassemble avec `objdump -m68000` et signale tout `0x6xFF`
-   (Bcc/BRA/BSR longs) et toute instruction non décodable. Il doit passer sur chaque archive avant l'édition de
-   liens.
+4. **Garde-fou** (remplacé depuis par l'outil Rust `tools/scan68k`, ADR 0007) : `essai/scan_long_branches.sh`
+   désassemble avec `objdump -m68000` et signale tout `0x6xFF` (Bcc/BRA/BSR longs) et toute instruction non
+   décodable. Il doit passer sur chaque archive avant l'édition de liens.
 5. **Retour de pointeur** : `a0` côté LLVM, `d0` côté GCC. La frontière ne rend jamais de pointeur (ADR 0003).
 6. Outillage : le point d'entrée de l'image SGDK (`sh -c "make … $@"`) découpe les arguments contenant des espaces ;
    on appelle `make` directement (`--entrypoint make`), comme le fait déjà le Makefile de mega-president.

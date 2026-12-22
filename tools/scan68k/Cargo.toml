@@ -1,0 +1,10 @@
+[package]
+name = "scan68k"
+description = "Scans a 68000 disassembly (objdump) for code a plain 68000 cannot run or that LLVM miscompiled (CCR clobbered)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true

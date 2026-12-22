@@ -1,0 +1,26 @@
+//! Project commands: `cargo xtask <command>`.
+
+mod banc68k;
+mod gdb;
+// The block written by the bench, same source on both sides. Not a dependency: building the crate needs out/ref.
+#[path = "../../../crates/mp-bench68k/src/report.rs"]
+#[allow(dead_code)]
+mod report;
+
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.split_first() {
+        Some((cmd, rest)) if cmd == "banc68k" => banc68k::main(rest),
+        _ => Err(format!("usage:\n  {}", banc68k::USAGE)),
+    };
+    match result {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("xtask: {e}");
+            ExitCode::from(2)
+        }
+    }
+}

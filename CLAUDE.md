@@ -28,9 +28,14 @@ Socle terminé (étape 2), palier 1 en cours (étape 3), essai « Rust → SGDK 
   pour cette cible (ADR 0003). Les sauvegardes SRAM existantes restent lisibles.
 - **Matériel du 68000** : entiers et point fixe uniquement, pas de tas (`core` sans `alloc`), RAM statique ≤ 32 Ko,
   ROM ≤ 2 Mo, données constantes en ROM.
-- **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans le banc de test
-  `mp-diff` (jamais lié à la ROM) ; un commentaire `// SAFETY:` par bloc.
+- **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans les bancs de
+  test `mp-diff` et `mp-bench68k` (jamais liés à la ROM du jeu) ; un commentaire `// SAFETY:` par bloc.
 - **mega-president** : lecture seule depuis ce repo. Un besoin de changement côté C est décrit à l'utilisateur.
+- **Homogénéité** (objectif de l'utilisateur, 2026-11-22) : le maximum en Rust, le minimum de Python et de C, y
+  compris pour l'outillage (outils, générateurs, scripts, pilotes de test). Tout nouvel outil s'écrit en Rust
+  (`cargo xtask` ou crate dans `tools/`) ; un outil Python, C ou shell existant se réécrit en Rust quand on y touche
+  vraiment, ou dans un lot dédié. Exceptions justifiées par écrit : SGDK, démarrage, intermédiaires d'ABI, et un outil Python
+  important dont la réécriture coûterait cher ou ferait courir un risque (accord de l'utilisateur) : on le garde.
 - Docs et rapports en français ; code, identifiants et commentaires en anglais.
 
 ## Environnement
@@ -77,7 +82,12 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make test` : `cargo fmt --check`, `clippy -D warnings`, `cargo test`.
 - `make test-hybrid` : tests C de la référence (extraite dans `out/ref`), modules traduits remplacés par Rust.
 - `make layout-check` : table de disposition conforme à GCC m68k, fichiers générés à jour (`tools/layout/README.md`).
-- `make core68k` : compilation 68000, retrait du code inutilisé et de `compiler_builtins`, scanner de `BRA.L`.
+- `make core68k` : compilation 68000 (ADR 0002, 0007) → `out/libmpcore.a`. rustc garde le module LTO fusionné
+  (`-C save-temps`), `opt` de la nightly (composant `llvm-tools`) rejoue la LTO, le `llc` épinglé (variable `LLC`)
+  fait l'objet : seul le code atteint depuis les exports, sans `compiler_builtins`. Puis le scanner Rust
+  `tools/scan68k` (`scripts/scan68k.sh`) : `BRA.L`, mots non décodables, drapeaux écrasés par une copie (bug LLVM
+  #152816). `LLC=` (vide) : génération de code de rustc seule + `strip_builtins`, pour la contre-épreuve (le scanner
+  doit y échouer).
 - `make rom-c` / `make rom` : ROM 100 % C (`out/rom_c.bin`) / hybride (`out/rom.bin`, avec `layout_check.c`).
 - `make demos shots` : ROM de démo C et hybrides, captures BlastEm comparées. Les captures tombent en secondes
   réelles : elles ne prouvent pas l'égalité (curseurs animés), seule la comparaison d'état le fait.
@@ -87,9 +97,35 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
   traces identiques exigées. Dans `check`.
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
-- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k` doit échouer.
-- `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert.**
+- `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
+  `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
+  sans écran. Ajouter un module : `symbols.txt`, `NAMES` et `MODULES` (`report.rs`), `abi.rs`, `cases.rs`.
+- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k|banc68k` doit échouer.
+- `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert**, et
+  `make banc68k` vert pour un module du cœur (ADR 0007).
 
 Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure
 partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.
 Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/research/mesures.md`.
+
+`llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier
+`LLVM_COMMIT` à côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
+`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation : `/workspace/other/llvm-m68k`
+(Dockerfile et script, ~1 h à 1 h 30). Commit attendu : `tools/llvm-commit` ; `make core68k` refuse un `LLVM_COMMIT`
+absent ou différent, et échoue si le défaut de `LLC` est introuvable (`LLC=` vide reste la contre-épreuve).
+
+## Agent skills
+
+### Issue tracker
+
+Les tickets et specs vivent dans les GitHub Issues de jerhome/megapresident-rust (via `gh`), rédigés en français.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Les 5 étiquettes par défaut : needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context : un `GLOSSARY.md` et `docs/adr/` à la racine. See `docs/agents/domain.md`.
