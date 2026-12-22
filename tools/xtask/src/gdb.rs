@@ -109,11 +109,25 @@ impl Gdb {
     }
 
     pub fn pc(&mut self) -> Result<u32, Error> {
-        self.send("p11")?;
+        // Register 0x11 is the program counter.
+        Ok(self.register(0x11)? & 0xFF_FFFF)
+    }
+
+    /// Register by its GDB number (0x0f: the stack pointer).
+    pub fn register(&mut self, number: u8) -> Result<u32, Error> {
+        self.send(&format!("p{number:x}"))?;
         let answer = self.receive(Instant::now() + REPLY)?;
         u32::from_str_radix(&answer, 16)
-            .map(|pc| pc & 0xFF_FFFF)
-            .map_err(|_| Error::Broken(format!("pc: answer {answer:?}")))
+            .map_err(|_| Error::Broken(format!("register {number:#x}: answer {answer:?}")))
+    }
+
+    pub fn write(&mut self, address: u32, bytes: &[u8]) -> Result<(), Error> {
+        for (i, chunk) in bytes.chunks(CHUNK / 2).enumerate() {
+            let at = address + (i * (CHUNK / 2)) as u32;
+            let data: String = chunk.iter().map(|b| format!("{b:02x}")).collect();
+            self.expect_ok(&format!("M{at:x},{:x}:{data}", chunk.len()))?;
+        }
+        Ok(())
     }
 
     pub fn write_u16(&mut self, address: u32, value: u16) -> Result<(), Error> {

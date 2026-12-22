@@ -22,7 +22,7 @@ pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin]
       environnement : LLC (llc épinglé), REF_DIR (défaut out/ref), BLASTEM, BANC_TIMEOUT (secondes par module, 300)";
 
 /// Exception entry points of the SGDK boot code: reaching one is a crash.
-const EXCEPTIONS: [&str; 10] = [
+pub(crate) const EXCEPTIONS: [&str; 10] = [
     "_Bus_Error",
     "_Address_Error",
     "_Illegal_Instruction",
@@ -282,7 +282,7 @@ enum Outcome {
 }
 
 /// Kills the emulator in every case.
-struct Emulator(Child);
+pub(crate) struct Emulator(pub(crate) Child);
 
 impl Drop for Emulator {
     fn drop(&mut self) {
