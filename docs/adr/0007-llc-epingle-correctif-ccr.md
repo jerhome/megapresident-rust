@@ -3,6 +3,9 @@
 Statut : accepté (2026-12-20, choix de l'utilisateur : option « llc à jour »). Amende l'ADR 0002 (chaîne d'outils)
 et l'ADR 0004 (« terminé » d'un module). Plan d'essai et critères mesurables : `docs/research/plan-essai-llc.md`.
 
+**Amendement du 2026-12-22** (ticket #4) : le `llc` épinglé reçoit un correctif, celui de llvm/llvm-project#233572, pas
+encore fusionné par LLVM. Voir « Second bug » ci-dessous.
+
 ## Contexte
 
 Après la traduction de `effects` et `regions`, `make check` est vert (tests différentiels sur PC : 6,1 millions de
@@ -34,15 +37,15 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
 
 ## Décision
 
-1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), cible
-   M68k seule (`LLVM_TARGETS_TO_BUILD=M68k`), `Release` avec assertions activées. Construit **hors du dépôt**
-   (conteneur `ubuntu:22.04`, recette dans `/workspace/other/llvm-m68k`), installé sur le poste
-   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`,
-   `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu est écrit dans un fichier du
-   dépôt (un seul endroit, lu par `make core68k`) ; `make core68k` refuse un `llc` dont `LLVM_COMMIT` est absent ou
-   diffère. La recette de construction (options CMake) est
-   versionnée dans le dépôt, en Rust (`cargo xtask llvm-m68k`), quand on y touche ; d'ici là elle est recopiée dans le
-   plan d'essai.
+1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), avec
+   le correctif `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
+   d'indice des tableaux locaux perdu), cible M68k seule, `Release` avec assertions activées. Construit **hors du
+   dépôt**, installé sur le poste (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH
+   (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`, `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier
+   `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572`) est écrit dans un fichier du dépôt, `tools/llvm-commit` (un
+   seul endroit, lu par `make core68k`) ; `make core68k` refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère.
+   La recette de construction est `cargo xtask llvm-m68k DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un
+   accès indexé dans les deux fonctions de `tools/llvm/frame-index.ll` (contrôle seul : `--check LLC`).
 2. **On garde la nightly épinglée** (ADR 0002) pour tout le reste : analyse, optimisation du code intermédiaire,
    tests sur PC.
 3. **Chaîne de `make core68k`** : rustc produit **un seul module LLVM en bitcode** (LTO complète, `core` compris
@@ -65,6 +68,23 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
    palier 1. Elles passent en `cargo xtask core68k` dans le lot du pilote `cargo xtask banc68k`, qui a besoin de la
    même construction pour le banc (ticket #5) ; aucun autre shell n'est ajouté à cette chaîne d'ici là.
 6. **Banc différentiel 68000 par module**, exigé dans le « terminé » de chaque module du cœur (section suivante).
+
+## Second bug : indice perdu dans les tableaux locaux (2026-12-22)
+
+Avec `economy`, `parliament` et `senate`, `make partie` est identique sur PC mais `make partie68k` diverge dès la
+première partie. **Cause** : pour un accès `tableau[i]` à un tableau sur la pile, la sélection d'instructions M68k
+(`SelectARID`) oublie le registre d'indice, et tous les accès touchent la case 0. Le `llc` épinglé, LLVM main et celui
+de rustc (23.1.6) sont touchés, y compris en `-O0`. `rng`, `effects`, `regions` et `opinion` n'ont pas ce motif.
+
+**Décision** : appliquer au commit épinglé le correctif de #233572 (un fichier, `tools/llvm/m68k-frame-index.patch`).
+`LLVM_COMMIT` et `tools/llvm-commit` portent le suffixe `+pr233572`, si bien que `make core68k` refuse un `llc` sans le
+correctif. `tools/llvm/frame-index.ll` est l'exemple minimal qui vérifie le `llc` construit. On retire le correctif
+quand le commit épinglé le contient.
+
+- **Écarté : contourner dans le Rust** (`black_box`, tableaux déroulés), pour la raison déjà donnée plus bas : le motif
+  peut revenir dans chaque module, y compris dans le banc.
+- **Le scanner ne voit pas ce bug** : un accès à la case 0 est une instruction valide. Seul le banc 68000 le détecte.
+- Le banc est compilé par le même `llc` : après un changement de `llc`, tous les modules sont rejoués.
 
 ## Banc différentiel 68000 par module (exigence du processus)
 
@@ -147,8 +167,8 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 On revient à la génération de code de rustc, et cet ADR passe à « remplacé », quand **toutes** ces conditions
 tiennent :
 
-1. la nightly retenue embarque un LLVM qui contient `e7dd336e0f78` et le complément de #171703 (LLVM 24 ou
-   rétroportage dans la branche `rustc/*` de `rust-lang/llvm-project`) ;
+1. la nightly retenue embarque un LLVM qui contient `e7dd336e0f78`, le complément de #171703 et le correctif de
+   #233572 (LLVM 24 ou rétroportage dans la branche `rustc/*` de `rust-lang/llvm-project`) ;
 2. `make core68k` sans `llc` (génération de code de rustc) passe le scanner du motif CCR et celui des `BRA.L` ;
 3. `make banc68k` est vert pour tous les modules traduits et `make partie68k` donne des écrans identiques.
 

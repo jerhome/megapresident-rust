@@ -2,6 +2,7 @@
 
 mod banc68k;
 mod gdb;
+mod llvm_m68k;
 mod ratio;
 // The block written by the bench, same source on both sides. Not a dependency: building the crate needs out/ref.
 #[path = "../../../crates/mp-bench68k/src/report.rs"]
@@ -15,7 +16,13 @@ fn main() -> ExitCode {
     let result = match args.split_first() {
         Some((cmd, rest)) if cmd == "banc68k" => banc68k::main(rest),
         Some((cmd, rest)) if cmd == "ratio" => ratio::main(rest),
-        _ => Err(format!("usage:\n  {}\n  {}", banc68k::USAGE, ratio::USAGE)),
+        Some((cmd, rest)) if cmd == "llvm-m68k" => llvm_m68k::main(rest),
+        _ => Err(format!(
+            "usage:\n  {}\n  {}\n  {}",
+            banc68k::USAGE,
+            ratio::USAGE,
+            llvm_m68k::USAGE
+        )),
     };
     match result {
         Ok(true) => ExitCode::SUCCESS,
