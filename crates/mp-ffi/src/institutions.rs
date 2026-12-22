@@ -8,7 +8,7 @@ use mp_core::sim_state::Country;
 ///
 /// # Safety
 /// `out` is aligned and writable for a `LegislativeResult`; it may be uninitialised.
-unsafe fn write_result(out: *mut LegislativeResult, v: &LegislativeResult) {
+pub(crate) unsafe fn write_result(out: *mut LegislativeResult, v: &LegislativeResult) {
     // SAFETY: guaranteed by the caller; only raw pointers to the fields are made, nothing is read.
     unsafe {
         (&raw mut (*out).seats_before).write(v.seats_before);
@@ -145,8 +145,8 @@ pub unsafe extern "C" fn sim_defend(c: *mut Country, defense: u8, group: u8) -> 
 
 /// # Safety
 /// `c` points to a valid `Country` not aliased during the call. The six outputs point to
-/// distinct, aligned, writable and already initialised variables outside `*c` (`sim_end_turn`
-/// sets them all in its `TurnReport` first, sim.c). Only the outputs of what happened are written.
+/// distinct, aligned, writable and already initialised variables outside `*c`. Only the outputs of
+/// what happened are written. No C code calls it any more: `sim_end_turn` is in Rust.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn inst_end_turn_quarter(
     c: *mut Country,
@@ -158,7 +158,7 @@ pub unsafe extern "C" fn inst_end_turn_quarter(
     impeach_senate_votes: *mut u16,
 ) {
     // SAFETY: the C caller passes a valid, exclusive pointer to the `Country`, and six distinct,
-    // initialised outputs outside it (the only caller, `sim_end_turn`, sim.c).
+    // initialised outputs outside it (sim/institutions.h contract).
     unsafe {
         institutions::inst_end_turn_quarter(
             &mut *c,

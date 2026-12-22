@@ -76,9 +76,9 @@ pub unsafe extern "C" fn parl_after_vote(
     law_orientation: i8,
     v: *const VoteResult,
 ) {
-    // SAFETY: `v` is a valid pointer and these two fields are initialised by every C caller:
-    // `parl_vote` or `plan_vote` wrote them all, `sim_force_law` sets only these (sim.c:263-264).
-    // No `&VoteResult` is made, since the rest may be uninitialised.
+    // SAFETY: the C caller passes a valid pointer whose `adopted` and `pour` are initialised (the
+    // reference reads only these, and its `sim_force_law` set only these, sim.c:263-264). No
+    // `&VoteResult` is made, since the rest may be uninitialised.
     let (adopted, pour) = unsafe {
         (
             (&raw const (*v).adopted).read(),
@@ -146,7 +146,7 @@ mod tests {
         let mut c = country();
         let mut want = c;
         parliament::parl_after_vote(&mut want, -40, 1, &[0; GRP_COUNT as usize]);
-        // Same as `sim_force_law` (sim.c:263-265): the other fields stay uninitialised.
+        // Same as the C `sim_force_law` (sim.c:263-265): the other fields stay uninitialised.
         let mut v = MaybeUninit::<VoteResult>::uninit();
         let p = v.as_mut_ptr();
         // SAFETY: `p` is writable, `c` exclusive, and `adopted` and `pour` are set before the call.

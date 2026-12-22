@@ -1,4 +1,4 @@
-//! Shared by the unit tests of the leaf functions: the hashes they expect were printed by a C
+//! Shared by the unit tests: the hashes they expect were printed by a C
 //! program running the reference (`src/sim/*.c` at v4.1) on the same generated inputs.
 
 use crate::rng::Rng;

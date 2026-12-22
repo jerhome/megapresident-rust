@@ -1,4 +1,4 @@
-//! Translation of the parts of `src/sim/sim_state.h` needed by the translated modules:
+//! Translation of `src/sim/sim_state.h` and of the identifiers of `sim/ids_v1.h`:
 //! shared structures (layout checked against GCC m68k, ADR 0003), enumerations and bounds.
 
 use crate::rng::Rng;

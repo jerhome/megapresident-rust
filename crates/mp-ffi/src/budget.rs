@@ -21,7 +21,13 @@ pub unsafe extern "C" fn sim_budget_due(c: *const Country) -> u8 {
 /// `out` is writable for a `BudgetPlan` (alignment 1); it may be uninitialised.
 unsafe fn write_plan(out: *mut BudgetPlan, v: BudgetPlan) {
     // SAFETY: guaranteed by the caller; only a raw pointer to the field is made, nothing is read.
-    unsafe { (&raw mut (*out).lvl).write(v.lvl) };
+    let lvl = unsafe { (&raw mut (*out).lvl).cast::<i8>() };
+    for (i, l) in v.lvl.into_iter().enumerate() {
+        // Volatile: LLVM merges a plain copy with the read of the `Country` into a call to
+        // `memmove`, which SGDK does not provide.
+        // SAFETY: `i` is below the length of `lvl`, writable as guaranteed by the caller.
+        unsafe { lvl.add(i).write_volatile(l) };
+    }
 }
 
 /// # Safety
@@ -256,8 +262,7 @@ pub unsafe extern "C" fn budget_year_close(
     let (mut r, mut g) = (0, 0);
     // SAFETY: the C caller passes a valid, exclusive pointer (sim/budget.h contract).
     let amended = budget::budget_year_close(unsafe { &mut *c }, &mut r, &mut g);
-    // SAFETY: the C caller passes two writable `u8` (sim/budget.h contract; the only caller,
-    // `sim_end_turn`, gives two fields of its `TurnReport`).
+    // SAFETY: the C caller passes two writable `u8` (sim/budget.h contract).
     unsafe {
         reconduit.write(r);
         gov.write(g);

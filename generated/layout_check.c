@@ -104,7 +104,7 @@ MP_FIELD(Country, bud_amend_from, 182, 1);
 MP_FIELD(Country, cohab_def_adj, 183, 1);
 MP_FIELD(Country, rng, 184, 4);
 
-/* TurnReport (sim/sim.h), C only */
+/* TurnReport (sim/sim.h), Rust mp_core::sim::TurnReport */
 MP_STRUCT(TurnReport, 42, 2);
 MP_FIELD(TurnReport, n_matured, 0, 1);
 MP_FIELD(TurnReport, matured, 1, 8);
@@ -212,3 +212,11 @@ MP_FIELD(RefResult, adopted, 12, 1);
 /* BudgetPlan (sim/budget.h), Rust mp_core::budget::BudgetPlan */
 MP_STRUCT(BudgetPlan, 6, 1);
 MP_FIELD(BudgetPlan, lvl, 0, 6);
+
+/* SimSetup (sim/sim.h), Rust mp_core::sim::SimSetup */
+MP_STRUCT(SimSetup, 8, 2);
+MP_FIELD(SimSetup, orientation, 0, 1);
+MP_FIELD(SimSetup, pm, 1, 1);
+MP_FIELD(SimSetup, difficulty, 2, 1);
+MP_FIELD(SimSetup, turns_per_year, 3, 1);
+MP_FIELD(SimSetup, seed, 4, 4);

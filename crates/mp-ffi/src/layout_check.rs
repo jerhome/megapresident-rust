@@ -15,6 +15,8 @@ use mp_core::laws::LawDef;
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
+use mp_core::sim::SimSetup;
+use mp_core::sim::TurnReport;
 use mp_core::sim_state::Country;
 use mp_core::sim_state::Effect;
 use mp_core::sim_state::LawMask;
@@ -128,6 +130,27 @@ check_field!(Country, bud_amend_from, 182, 1);
 check_field!(Country, cohab_def_adj, 183, 1);
 check_field!(Country, rng, 184, 4);
 
+// TurnReport (sim/sim.h)
+check_struct!(TurnReport, 42, 2);
+check_field!(TurnReport, n_matured, 0, 1);
+check_field!(TurnReport, matured, 1, 8);
+check_field!(TurnReport, cp_gain, 9, 1);
+check_field!(TurnReport, popularity_before, 10, 2);
+check_field!(TurnReport, popularity_after, 12, 2);
+check_field!(TurnReport, censure, 14, 1);
+check_field!(TurnReport, censure_votes, 16, 2);
+check_field!(TurnReport, new_pm, 18, 1);
+check_field!(TurnReport, impeach, 19, 1);
+check_field!(TurnReport, impeach_votes, 20, 2);
+check_field!(TurnReport, budget_reconduit, 22, 1);
+check_field!(TurnReport, affair, 23, 1);
+check_field!(TurnReport, impeach_senate_votes, 24, 2);
+check_field!(TurnReport, gov_law, 26, 1);
+check_field!(TurnReport, budget_gov, 27, 1);
+check_field!(TurnReport, senate_renewed, 28, 1);
+check_field!(TurnReport, senate_before, 30, 10);
+check_field!(TurnReport, senate_amend, 40, 1);
+
 // ElectionResult (sim/election.h)
 check_struct!(ElectionResult, 24, 2);
 check_field!(ElectionResult, cand, 0, 5);
@@ -202,3 +225,11 @@ check_field!(RefResult, adopted, 12, 1);
 // BudgetPlan (sim/budget.h)
 check_struct!(BudgetPlan, 6, 1);
 check_field!(BudgetPlan, lvl, 0, 6);
+
+// SimSetup (sim/sim.h)
+check_struct!(SimSetup, 8, 2);
+check_field!(SimSetup, orientation, 0, 1);
+check_field!(SimSetup, pm, 1, 1);
+check_field!(SimSetup, difficulty, 2, 1);
+check_field!(SimSetup, turns_per_year, 3, 1);
+check_field!(SimSetup, seed, 4, 4);

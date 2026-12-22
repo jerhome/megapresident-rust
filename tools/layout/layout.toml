@@ -121,7 +121,7 @@ fields = [
 
 [[struct]]
 c = "TurnReport"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim::TurnReport"
 header = "sim/sim.h"
 size = 42
 align = 2
@@ -298,4 +298,18 @@ size = 6
 align = 1
 fields = [
     { c = "lvl", rust = "lvl", type = "s8[6]", offset = 0, size = 6 },
+]
+
+[[struct]]
+c = "SimSetup"
+rust = "mp_core::sim::SimSetup"
+header = "sim/sim.h"
+size = 8
+align = 2
+fields = [
+    { c = "orientation", rust = "orientation", type = "u8", offset = 0, size = 1 },
+    { c = "pm", rust = "pm", type = "u8", offset = 1, size = 1 },
+    { c = "difficulty", rust = "difficulty", type = "u8", offset = 2, size = 1 },
+    { c = "turns_per_year", rust = "turns_per_year", type = "u8", offset = 3, size = 1 },
+    { c = "seed", rust = "seed", type = "u32", offset = 4, size = 4 },
 ]

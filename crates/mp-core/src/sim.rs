@@ -187,7 +187,8 @@ static DIFF_PARAMS: [DiffParams; DIFF_COUNT as usize] = [
 ];
 
 /// New game: resets every field, then `sim_init_zeroed` (sim.c:52-106). The C also zeroes the
-/// padding of `Country` (sim.c:58), out of reach here: see `sim_init_zeroed`.
+/// padding of `Country` (sim.c:58), out of reach here: the export calls
+/// `sim_init_zeroed` instead.
 #[inline(always)]
 pub fn sim_init_ex(c: &mut Country, s: &SimSetup) {
     *c = Country::default();
@@ -573,8 +574,8 @@ fn gauges_quarter(c: &mut Country) -> u8 {
 /// of `matured` and, without a renewal, `senate_before`, which keep their value. A removal
 /// during the turn only skips the renewal of the Senate.
 ///
-/// `inline(always)`, like `sim_init_ex`: its only caller is the C-ABI wrapper, so the ROM holds
-/// a single copy.
+/// `inline(always)`, like `sim_init_zeroed`: its only caller is the C-ABI wrapper, so the ROM
+/// holds a single copy.
 ///
 /// Like the C, `turns_per_year` must not be 0 (a panic here, undefined in C).
 #[inline(always)]

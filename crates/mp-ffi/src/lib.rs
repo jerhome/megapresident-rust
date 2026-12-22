@@ -17,6 +17,7 @@ pub mod parliament;
 pub mod regions;
 pub mod rng;
 pub mod senate;
+pub mod sim;
 
 // Layout of the shared structures, checked for the 68000 only (ADR 0003): generated from
 // tools/layout/layout.toml by tools/layout/layout.py.
