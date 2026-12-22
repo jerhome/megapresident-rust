@@ -47,8 +47,24 @@ const RENAMED: &[&[&str]] = &[
         "sim_law_adopt",
         "sim_change_pm",
     ],
-    // cohab.c (leaves)
-    &["sim_law_sovereign"],
+    // cohab.c
+    &[
+        "sim_cohabitation",
+        "sim_law_sovereign",
+        "sim_cohab_camp",
+        "cohab_start",
+        "cohab_end",
+        "sim_cohab_next_law",
+        "cohab_government_quarter",
+    ],
+    // actions.c
+    &[
+        "sim_referendum_check",
+        "sim_referendum_preview",
+        "sim_referendum",
+        "sim_reshuffle_check",
+        "sim_reshuffle",
+    ],
     // events.c and events_data.c
     &[
         "event_defs",
@@ -127,6 +143,8 @@ const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/parliament.h"
 #include "sim/events.h"
 #include "sim/laws.h"
+#include "sim/actions.h"
+u32 ref_sizeof_ref_result(void) { return (u32)sizeof(RefResult); }
 u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
 u32 ref_evt_count(void) { return (u32)EVT_COUNT; }
 u32 ref_sizeof_law_def(void) { return (u32)sizeof(LawDef); }

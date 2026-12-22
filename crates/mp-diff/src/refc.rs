@@ -3,6 +3,7 @@
 //!
 //! The `#[repr(C)]` structures of `mp-core` are passed as they are (`sizes` checks them on the host).
 
+use mp_core::actions::RefResult;
 use mp_core::budget::BudgetPlan;
 use mp_core::events::{EVT_COUNT, EventDef, EventDefs};
 use mp_core::laws::{LOI_COUNT, LawDef};
@@ -100,6 +101,20 @@ unsafe extern "C" {
     fn ref_law_can_propose(c: *const Country, id: u8) -> u8;
     fn ref_law_process_pending(c: *mut Country, out: *mut u8) -> u8;
 
+    fn ref_sim_cohabitation(c: *const Country) -> u8;
+    fn ref_sim_cohab_camp(c: *const Country) -> u8;
+    fn ref_cohab_start(c: *mut Country);
+    fn ref_cohab_end(c: *mut Country);
+    fn ref_sim_cohab_next_law(c: *const Country) -> u8;
+    fn ref_cohab_government_quarter(c: *mut Country) -> u8;
+
+    fn ref_sim_referendum_check(c: *const Country, law_id: u8) -> u8;
+    fn ref_sim_referendum_preview(c: *const Country, law_id: u8, out: *mut RefResult);
+    fn ref_sim_referendum(c: *mut Country, law_id: u8, out: *mut RefResult) -> u8;
+    fn ref_sim_reshuffle_check(c: *const Country, pm: u8) -> u8;
+    fn ref_sim_reshuffle(c: *mut Country, pm: u8) -> u8;
+
+    fn ref_sizeof_ref_result() -> u32;
     fn ref_sizeof_event_def() -> u32;
     fn ref_evt_count() -> u32;
     fn ref_sizeof_law_def() -> u32;
@@ -433,6 +448,87 @@ pub mod laws {
         assert!(usize::from(c.n_pending) <= SIM_MAX_PENDING);
         // SAFETY: `c` is exclusive; the C writes at most `n_pending` (<= 8) bytes of `out`.
         unsafe { ref_law_process_pending(c, out.as_mut_ptr()) }
+    }
+}
+
+/// C reference of `cohab.c` (`sim_law_sovereign` is bound in [`sim`]).
+pub mod cohab {
+    use super::*;
+
+    /// `cohab_group < 5`, where the C reads `group_orientation`.
+    fn defined(c: &Country) {
+        assert!(c.cohab == 0 || c.cohab_group < GRP_COUNT);
+    }
+
+    pub fn cohabitation(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_cohabitation(c) }
+    }
+
+    pub fn camp(c: &Country) -> u8 {
+        // SAFETY: as in `cohabitation`.
+        unsafe { ref_sim_cohab_camp(c) }
+    }
+
+    pub fn start(c: &mut Country) {
+        // SAFETY: `c` is a valid exclusive `Country`; a group outside the bloc always exists.
+        unsafe { ref_cohab_start(c) }
+    }
+
+    pub fn end(c: &mut Country) {
+        // SAFETY: `c` is a valid exclusive `Country`.
+        unsafe { ref_cohab_end(c) }
+    }
+
+    pub fn next_law(c: &Country) -> u8 {
+        defined(c);
+        // SAFETY: `c` is a valid `Country`, `cohab_group` indexes the groups.
+        unsafe { ref_sim_cohab_next_law(c) }
+    }
+
+    pub fn government_quarter(c: &mut Country) -> u8 {
+        defined(c);
+        // SAFETY: as in `next_law`, `c` exclusive; a law is only queued when `n_pending < 8`.
+        unsafe { ref_cohab_government_quarter(c) }
+    }
+}
+
+/// C reference of `actions.c`.
+pub mod actions {
+    use super::*;
+
+    /// `sizeof(RefResult)` in the host C build.
+    pub fn result_size() -> u32 {
+        // SAFETY: no argument, no side effect.
+        unsafe { ref_sizeof_ref_result() }
+    }
+
+    pub fn referendum_check(c: &Country, law_id: u8) -> u8 {
+        // SAFETY: `c` is a valid `Country`; the C checks `law_id`.
+        unsafe { ref_sim_referendum_check(c, law_id) }
+    }
+
+    pub fn referendum_preview(c: &Country, law_id: u8, out: &mut RefResult) {
+        // SAFETY: `c` is a valid `Country`, `out` a `#[repr(C)]` `RefResult`; the C checks `law_id`.
+        unsafe { ref_sim_referendum_preview(c, law_id, out) }
+    }
+
+    pub fn referendum(c: &mut Country, law_id: u8, out: Option<&mut RefResult>) -> u8 {
+        let out = out.map_or(core::ptr::null_mut(), core::ptr::from_mut);
+        // SAFETY: `c` is exclusive; `out` is NULL or valid, both accepted by the C; a law is only queued when
+        // `n_pending < 8`.
+        unsafe { ref_sim_referendum(c, law_id, out) }
+    }
+
+    pub fn reshuffle_check(c: &Country, pm: u8) -> u8 {
+        // SAFETY: `c` is a valid `Country`; the year is only computed when the mandate is not over, so
+        // `turns_per_year` is not 0 there.
+        unsafe { ref_sim_reshuffle_check(c, pm) }
+    }
+
+    pub fn reshuffle(c: &mut Country, pm: u8) -> u8 {
+        // SAFETY: as in `reshuffle_check`, `c` exclusive.
+        unsafe { ref_sim_reshuffle(c, pm) }
     }
 }
 
