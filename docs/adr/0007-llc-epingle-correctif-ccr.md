@@ -37,15 +37,15 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
 
 ## Décision
 
-1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), cible
-   M68k seule (`LLVM_TARGETS_TO_BUILD=M68k`), `Release` avec assertions activées. Construit **hors du dépôt**
-   (conteneur `ubuntu:22.04`, recette dans `/workspace/other/llvm-m68k`), installé sur le poste
-   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`,
-   `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu est écrit dans un fichier du
-   dépôt (un seul endroit, lu par `make core68k`) ; `make core68k` refuse un `llc` dont `LLVM_COMMIT` est absent ou
-   diffère. La recette de construction (options CMake) est
-   versionnée dans le dépôt, en Rust (`cargo xtask llvm-m68k`), quand on y touche ; d'ici là elle est recopiée dans le
-   plan d'essai.
+1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), avec
+   le correctif `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
+   d'indice des tableaux locaux perdu), cible M68k seule, `Release` avec assertions activées. Construit **hors du
+   dépôt**, installé sur le poste (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH
+   (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`, `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier
+   `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572`) est écrit dans un fichier du dépôt, `tools/llvm-commit` (un
+   seul endroit, lu par `make core68k`) ; `make core68k` refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère.
+   La recette de construction est `cargo xtask llvm-m68k DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un
+   accès indexé dans les deux fonctions de `tools/llvm/frame-index.ll` (contrôle seul : `--check LLC`).
 2. **On garde la nightly épinglée** (ADR 0002) pour tout le reste : analyse, optimisation du code intermédiaire,
    tests sur PC.
 3. **Chaîne de `make core68k`** : rustc produit **un seul module LLVM en bitcode** (LTO complète, `core` compris
