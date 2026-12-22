@@ -47,6 +47,27 @@ unsafe extern "C" {
     fn ref_sim_plan_growth(p: *const i8) -> i16;
     fn ref_sim_plan_tension(p: *const i8) -> i16;
     fn ref_sim_plan_opinion(p: *const i8, e: u8) -> i16;
+    fn ref_sim_budget_due(c: *const Country) -> u8;
+    fn ref_sim_budget_preset_plan(preset: u8, out: *mut BudgetPlan);
+    fn ref_sim_budget_plan_preset(p: *const BudgetPlan) -> u8;
+    fn ref_sim_budget_plan_clamp(p: *mut BudgetPlan);
+    fn ref_sim_plan_orientation(c: *const Country, p: *const BudgetPlan) -> i8;
+    fn ref_sim_budget_line_opinion(line: u8, lvl: i8, e: u8) -> i16;
+    fn ref_sim_plan_pillar(p: *const BudgetPlan, pil: u8) -> i16;
+    fn ref_sim_plan_insincere_malus(p: *const BudgetPlan) -> i16;
+    fn ref_sim_budget_plan_preview(c: *const Country, p: *const BudgetPlan, out: *mut VoteResult);
+    fn ref_sim_budget_senate_amend_line(c: *const Country, p: *const BudgetPlan) -> u8;
+    fn ref_sim_budget_plan_vote(c: *mut Country, p: *const BudgetPlan, out: *mut VoteResult) -> u8;
+    fn ref_sim_budget_plan_force(c: *mut Country, p: *const BudgetPlan) -> u8;
+    fn ref_sim_budget_amended_line(c: *const Country) -> u8;
+    fn ref_sim_budget_definitive_reading(c: *mut Country) -> u8;
+    fn ref_sim_budget_reconduct_plan(p: *mut BudgetPlan);
+    fn ref_sim_cohab_plan(c: *const Country, out: *mut BudgetPlan);
+    fn ref_sim_cohab_set_defense(c: *mut Country, adjust: i8);
+    fn ref_budget_quarter_update(c: *mut Country);
+    fn ref_budget_set_current(c: *mut Country, p: *const BudgetPlan);
+    fn ref_budget_year_close(c: *mut Country, reconduit: *mut u8, gov: *mut u8) -> u8;
+    fn ref_sizeof_budget_plan() -> u32;
 
     fn ref_sim_in_bloc(c: *const Country, g: u8) -> u8;
     fn ref_sim_bloc_seats(c: *const Country) -> u16;
@@ -659,6 +680,121 @@ pub mod budget {
     pub fn opinion(p: &BudgetPlan, e: u8) -> i16 {
         // SAFETY: as in `deficit`; an invalid electorate is checked by the C.
         unsafe { ref_sim_plan_opinion(p.lvl.as_ptr(), e) }
+    }
+
+    /// `sizeof(BudgetPlan)` in the host C build.
+    pub fn plan_size() -> u32 {
+        // SAFETY: no argument, no side effect.
+        unsafe { ref_sizeof_budget_plan() }
+    }
+
+    pub fn due(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`, only read; with `turns_per_year == 0` the mandate is over before
+        // the C divides.
+        unsafe { ref_sim_budget_due(c) }
+    }
+
+    pub fn preset_plan(preset: u8) -> BudgetPlan {
+        let mut p = BudgetPlan::default();
+        // SAFETY: `p` is a valid plan, written by the C, which checks `preset`.
+        unsafe { ref_sim_budget_preset_plan(preset, &mut p) };
+        p
+    }
+
+    pub fn plan_preset(p: &BudgetPlan) -> u8 {
+        // SAFETY: a valid plan, only read.
+        unsafe { ref_sim_budget_plan_preset(p) }
+    }
+
+    pub fn plan_clamp(p: &mut BudgetPlan) {
+        // SAFETY: a valid plan.
+        unsafe { ref_sim_budget_plan_clamp(p) }
+    }
+
+    pub fn orientation(c: &Country, p: &BudgetPlan) -> i8 {
+        // SAFETY: valid arguments, only read; no field is used as an index.
+        unsafe { ref_sim_plan_orientation(c, p) }
+    }
+
+    pub fn line_opinion(line: u8, lvl: i8, e: u8) -> i16 {
+        // SAFETY: the C checks `line` and `e`, and clamps `lvl`.
+        unsafe { ref_sim_budget_line_opinion(line, lvl, e) }
+    }
+
+    pub fn pillar(p: &BudgetPlan, pil: u8) -> i16 {
+        // SAFETY: a valid plan, only read; the C checks `pil`.
+        unsafe { ref_sim_plan_pillar(p, pil) }
+    }
+
+    pub fn insincere_malus(p: &BudgetPlan) -> i16 {
+        // SAFETY: a valid plan, only read.
+        unsafe { ref_sim_plan_insincere_malus(p) }
+    }
+
+    pub fn preview(c: &Country, p: &BudgetPlan, out: &mut VoteResult) {
+        // SAFETY: valid arguments, `out` is the only one written.
+        unsafe { ref_sim_budget_plan_preview(c, p, out) }
+    }
+
+    pub fn senate_amend_line(c: &Country, p: &BudgetPlan) -> u8 {
+        // SAFETY: valid arguments, only read.
+        unsafe { ref_sim_budget_senate_amend_line(c, p) }
+    }
+
+    pub fn plan_vote(c: &mut Country, p: &BudgetPlan, out: &mut VoteResult) -> u8 {
+        // SAFETY: three distinct valid objects.
+        unsafe { ref_sim_budget_plan_vote(c, p, out) }
+    }
+
+    pub fn plan_force(c: &mut Country, p: &BudgetPlan) -> u8 {
+        // SAFETY: two distinct valid objects.
+        unsafe { ref_sim_budget_plan_force(c, p) }
+    }
+
+    pub fn amended_line(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_budget_amended_line(c) }
+    }
+
+    /// `bud_amend_line` indexes the 6 levels without a check: the call is only defined with a value of 0..=6,
+    /// or when the C refuses before the index (`budget_done == 0`, no political capital). The assertion keeps
+    /// the callers there.
+    pub fn definitive_reading(c: &mut Country) -> u8 {
+        assert!(c.bud_amend_line <= 6 || c.budget_done == 0 || c.cp == 0);
+        // SAFETY: `c` is a valid `Country`, and the index is in range or not reached (asserted above).
+        unsafe { ref_sim_budget_definitive_reading(c) }
+    }
+
+    pub fn reconduct_plan(p: &mut BudgetPlan) {
+        // SAFETY: a valid plan.
+        unsafe { ref_sim_budget_reconduct_plan(p) }
+    }
+
+    pub fn cohab_plan(c: &Country) -> BudgetPlan {
+        let mut p = BudgetPlan::default();
+        // SAFETY: `c` only read, `p` written; the camp is always one of the 3 rows.
+        unsafe { ref_sim_cohab_plan(c, &mut p) };
+        p
+    }
+
+    pub fn cohab_set_defense(c: &mut Country, adjust: i8) {
+        // SAFETY: `c` is a valid `Country`.
+        unsafe { ref_sim_cohab_set_defense(c, adjust) }
+    }
+
+    pub fn quarter_update(c: &mut Country) {
+        // SAFETY: `c` is a valid `Country`.
+        unsafe { ref_budget_quarter_update(c) }
+    }
+
+    pub fn set_current(c: &mut Country, p: &BudgetPlan) {
+        // SAFETY: two distinct valid objects.
+        unsafe { ref_budget_set_current(c, p) }
+    }
+
+    pub fn year_close(c: &mut Country, reconduit: &mut u8, gov: &mut u8) -> u8 {
+        // SAFETY: three distinct valid objects.
+        unsafe { ref_budget_year_close(c, reconduit, gov) }
     }
 }
 

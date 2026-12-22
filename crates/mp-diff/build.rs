@@ -101,13 +101,33 @@ const RENAMED: &[&[&str]] = &[
         "law_can_propose",
         "law_process_pending",
     ],
-    // budget.c (leaves)
+    // budget.c
     &[
         "sim_budget_current_plan",
         "sim_plan_deficit",
         "sim_plan_growth",
         "sim_plan_tension",
         "sim_plan_opinion",
+        "sim_budget_due",
+        "sim_budget_preset_plan",
+        "sim_budget_plan_preset",
+        "sim_budget_plan_clamp",
+        "sim_plan_orientation",
+        "sim_budget_line_opinion",
+        "sim_plan_pillar",
+        "sim_plan_insincere_malus",
+        "sim_budget_plan_preview",
+        "sim_budget_senate_amend_line",
+        "sim_budget_plan_vote",
+        "sim_budget_plan_force",
+        "sim_budget_amended_line",
+        "sim_budget_definitive_reading",
+        "sim_budget_reconduct_plan",
+        "sim_cohab_plan",
+        "sim_cohab_set_defense",
+        "budget_quarter_update",
+        "budget_set_current",
+        "budget_year_close",
     ],
     // institutions.c
     &[
@@ -170,6 +190,8 @@ const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/election.h"
 u32 ref_sizeof_election_result(void) { return (u32)sizeof(ElectionResult); }
 void ref_sim_gauge_add(u8 *g, s16 d) { sim_gauge_add(g, d); }
+#include "sim/budget.h"
+u32 ref_sizeof_budget_plan(void) { return (u32)sizeof(BudgetPlan); }
 u32 ref_sizeof_legislative_result(void) { return (u32)sizeof(LegislativeResult); }
 u32 ref_sizeof_ref_result(void) { return (u32)sizeof(RefResult); }
 u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
