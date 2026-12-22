@@ -95,6 +95,16 @@ pub const STATUS_PLAYING: u8 = 0;
 pub const STATUS_DESTITUE: u8 = 1;
 pub const STATUS_COUNT: u8 = 2;
 
+// Impeachment procedure (IMPEACH_*).
+pub const IMPEACH_NONE: u8 = 0;
+pub const IMPEACH_DEFENSE: u8 = 1;
+
+// Defences during the procedure (DEFENSE_*, bits of `Country::impeach_def`).
+pub const DEFENSE_TV: u8 = 0;
+pub const DEFENSE_SACRIFICE: u8 = 1;
+pub const DEFENSE_NEGOCIER: u8 = 2;
+pub const DEFENSE_COUNT: u8 = 3;
+
 // Seats of the Assemblée nationale and of the Sénat.
 pub const SEATS_TOTAL: u16 = 577;
 pub const SEATS_MAJORITY: u16 = 289;
@@ -207,6 +217,12 @@ pub fn sim_clamp(v: i32, lo: i16, hi: i16) -> i16 {
     } else {
         v as i16
     }
+}
+
+/// `sim_gauge_add`: adds `d` points (not scaled) to a gauge, clamped to 0-100.
+#[inline]
+pub fn sim_gauge_add(gauge: &mut u8, d: i16) {
+    *gauge = sim_clamp(*gauge as i32 + d as i32, 0, GAUGE_MAX) as u8;
 }
 
 /// `sim_abs16`: like the C, `i16::MIN` stays `i16::MIN`.
