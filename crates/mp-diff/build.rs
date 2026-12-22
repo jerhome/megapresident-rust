@@ -46,6 +46,18 @@ const RENAMED: &[&[&str]] = &[
         "sim_mandate_over",
         "sim_law_adopt",
         "sim_change_pm",
+        "sim_quarter",
+        "sim_pillar_progress",
+        "sim_theme_bonus",
+    ],
+    // election.c
+    &[
+        "cand_orientation",
+        "sim_player_orientation",
+        "election_opponents",
+        "sim_campaign_popularity",
+        "sim_election",
+        "sim_mandate_score",
     ],
     // cohab.c
     &[
@@ -155,6 +167,9 @@ const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/laws.h"
 #include "sim/actions.h"
 #include "sim/institutions.h"
+#include "sim/election.h"
+u32 ref_sizeof_election_result(void) { return (u32)sizeof(ElectionResult); }
+void ref_sim_gauge_add(u8 *g, s16 d) { sim_gauge_add(g, d); }
 u32 ref_sizeof_legislative_result(void) { return (u32)sizeof(LegislativeResult); }
 u32 ref_sizeof_ref_result(void) { return (u32)sizeof(RefResult); }
 u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
