@@ -50,6 +50,90 @@ pub fn country(r: &mut Rng, wild: bool) -> Country {
     c
 }
 
+/// `country` plus every field read by `opinion` and `economy`. Stays where the C is defined:
+/// orientation < 3 and `debt - debt_start` at most 46 370.
+pub fn state_country(r: &mut Rng, wild: bool) -> Country {
+    let mut c = country(r, wild);
+    let pick = |r: &mut Rng, lo: i16, hi: i16| if wild { full(r) } else { r.range(lo, hi) };
+    c.growth = pick(r, -800, 800);
+    c.unemployment = pick(r, 200, 2500);
+    c.debt = pick(r, 0, 3000);
+    c.debt_start = pick(r, 0, 3000);
+    if c.debt as i32 - c.debt_start as i32 > 46_370 {
+        c.debt_start = c.debt;
+    }
+    for p in c.pillars.iter_mut() {
+        *p = pick(r, 0, 1000);
+    }
+    c.grace = pick(r, 0, 120);
+    c.debt_acc = pick(r, -119, 119);
+    c.acc_growth = pick(r, -11, 11);
+    c.acc_unemp = pick(r, -11, 11);
+    c.acc_tension = pick(r, -11, 11);
+    for a in c.acc_opinion.iter_mut() {
+        *a = pick(r, -11, 11);
+    }
+    c.gauges[0] = if wild { byte(r) } else { r.below(101) as u8 };
+    c.orientation = r.below(3) as u8;
+    for l in c.budget_lvl.iter_mut() {
+        *l = if wild {
+            byte(r) as i8
+        } else {
+            r.range(-2, 2) as i8
+        };
+    }
+    c.pm = r.below(5) as u8;
+    c.mandate = r.below(2) as u8;
+    c.cohab = r.below(2) as u8;
+    c.grace_pm = if wild { byte(r) } else { r.below(40) as u8 };
+    c.rng.state = r.next_u32();
+    c
+}
+
+/// Three countries for `opinion` and `economy`: A neutral, B in cohabitation during a second
+/// mandate with a deficit budget, C booming.
+pub fn named_cases() -> [Country; 3] {
+    let a = Country {
+        opinion: [500; 5],
+        pillars: [500; 6],
+        unemployment: 750,
+        growth: 110,
+        debt: 1100,
+        debt_start: 1100,
+        gauges: [20, 0, 0],
+        turns_per_year: 4,
+        orientation: ORIENT_GAUCHE,
+        pm: PM_NONE,
+        grace: 120,
+        rng: Rng { state: 1 },
+        ..Country::default()
+    };
+    let mut b = a;
+    b.orientation = ORIENT_DROITE;
+    b.pm = PM_TECHNOCRATE;
+    b.mandate = 1;
+    b.turn = 59;
+    b.turns_per_year = 12;
+    b.cohab = 1;
+    b.debt = 1400;
+    b.unemployment = 1200;
+    b.growth = -300;
+    b.pillars[0] = 77;
+    b.gauges[1] = 55;
+    b.gauges[2] = 61;
+    b.budget_lvl = [2, 0, 0, 0, 0, -2];
+    b.grace_pm = 15;
+    let mut c = a;
+    c.pm = PM_TECHNOCRATE;
+    c.debt = 1300;
+    c.debt_start = 1000;
+    c.growth = 800;
+    c.unemployment = 200;
+    c.pillars = [1000; 6];
+    c.budget_lvl = [2; 6];
+    [a, b, c]
+}
+
 /// Three hand-made countries: A (4 turns a year), B (12), C (out-of-range orientation).
 pub fn samples() -> [Country; 3] {
     let a = Country {
