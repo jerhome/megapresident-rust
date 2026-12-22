@@ -12,6 +12,7 @@ use mp_core::laws::{LOI_COUNT, LawDef};
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
+use mp_core::sim::{SimSetup, TurnReport};
 use mp_core::sim_state::{
     Country, ELEC_COUNT, Effect, GRP_COUNT, LawMask, REG_COUNT, SIM_MAX_PENDING,
 };
@@ -162,6 +163,32 @@ unsafe extern "C" {
     fn ref_cohab_end(c: *mut Country);
     fn ref_sim_cohab_next_law(c: *const Country) -> u8;
     fn ref_cohab_government_quarter(c: *mut Country) -> u8;
+
+    fn ref_sim_init_ex(c: *mut Country, s: *const SimSetup);
+    fn ref_sim_election_due(c: *const Country) -> u8;
+    fn ref_sim_game_over(c: *const Country) -> u8;
+    fn ref_sim_law_cost(c: *const Country, law_id: u8) -> u8;
+    fn ref_sim_propose_law(c: *mut Country, law_id: u8, out: *mut VoteResult) -> u8;
+    fn ref_sim_can_force_law(c: *const Country, law_id: u8) -> u8;
+    fn ref_sim_force_law(c: *mut Country, law_id: u8) -> u8;
+    fn ref_sim_tv_flop_chance(c: *const Country) -> u8;
+    fn ref_sim_tv_available(c: *const Country) -> u8;
+    fn ref_sim_tv(c: *mut Country) -> u8;
+    fn ref_sim_cp_gain(c: *const Country) -> u8;
+    fn ref_sim_cp_turns_to_next(c: *const Country) -> u8;
+    fn ref_sim_end_turn(c: *mut Country, report: *mut TurnReport);
+    fn ref_sim_set_theme(c: *mut Country, theme: u8);
+    fn ref_sim_start_second_mandate(c: *mut Country, out: *mut LegislativeResult);
+    fn ref_sim_score_first(c: *const Country) -> u16;
+    fn ref_sim_score_total(c: *const Country) -> u16;
+    fn ref_sizeof_sim_setup() -> u32;
+    fn ref_sizeof_turn_report() -> u32;
+
+    fn ref_sim_budget_due(c: *const Country) -> u8;
+    fn ref_sim_budget_plan_vote(c: *mut Country, p: *const i8, out: *mut VoteResult) -> u8;
+    fn ref_sim_budget_plan_force(c: *mut Country, p: *const i8) -> u8;
+    fn ref_sim_budget_definitive_reading(c: *mut Country) -> u8;
+    fn ref_sim_cohab_set_defense(c: *mut Country, adjust: i8);
 
     fn ref_sim_referendum_check(c: *const Country, law_id: u8) -> u8;
     fn ref_sim_referendum_preview(c: *const Country, law_id: u8, out: *mut RefResult);
@@ -386,6 +413,127 @@ pub mod sim {
     pub fn gauge_add(gauge: &mut u8, d: i16) {
         // SAFETY: `gauge` is valid and exclusive.
         unsafe { ref_sim_gauge_add(gauge, d) }
+    }
+
+    /// `sizeof(SimSetup)` and `sizeof(TurnReport)` in the host C build.
+    pub fn sizes() -> [u32; 2] {
+        // SAFETY: no argument, no side effect.
+        unsafe { [ref_sizeof_sim_setup(), ref_sizeof_turn_report()] }
+    }
+
+    /// A `Country` whose every byte, padding included, comes from `byte`.
+    pub fn dirty_country(mut byte: impl FnMut() -> u8) -> Country {
+        let mut c = core::mem::MaybeUninit::<Country>::uninit();
+        let p = c.as_mut_ptr().cast::<u8>();
+        for i in 0..core::mem::size_of::<Country>() {
+            // SAFETY: `i` is inside the object.
+            unsafe { p.add(i).write(byte()) };
+        }
+        // SAFETY: every byte is written and every field is an integer or an array of integers.
+        unsafe { c.assume_init() }
+    }
+
+    pub fn init_ex(c: &mut Country, s: &SimSetup) {
+        // SAFETY: two valid `#[repr(C)]` structures; the C bounds every setting before indexing.
+        unsafe { ref_sim_init_ex(c, s) }
+    }
+
+    pub fn election_due(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_election_due(c) }
+    }
+
+    pub fn game_over(c: &Country) -> u8 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_game_over(c) }
+    }
+
+    pub fn law_cost(c: &Country, law_id: u8) -> u8 {
+        // SAFETY: as in `election_due`; the C checks `law_id`.
+        unsafe { ref_sim_law_cost(c, law_id) }
+    }
+
+    pub fn propose_law(c: &mut Country, law_id: u8, out: &mut VoteResult) -> u8 {
+        // SAFETY: two valid exclusive structures; the C checks `law_id` and the room in the queue.
+        unsafe { ref_sim_propose_law(c, law_id, out) }
+    }
+
+    /// `turns_per_year != 0`.
+    pub fn can_force_law(c: &Country, law_id: u8) -> u8 {
+        assert_ne!(c.turns_per_year, 0);
+        // SAFETY: `c` is a valid `Country`; the C checks `law_id`, the divisor is not 0.
+        unsafe { ref_sim_can_force_law(c, law_id) }
+    }
+
+    /// `turns_per_year != 0`.
+    pub fn force_law(c: &mut Country, law_id: u8) -> u8 {
+        assert_ne!(c.turns_per_year, 0);
+        // SAFETY: as in `can_force_law`, `c` exclusive; a law is only queued when `n_pending < 8`.
+        unsafe { ref_sim_force_law(c, law_id) }
+    }
+
+    pub fn tv_flop_chance(c: &Country) -> u8 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_tv_flop_chance(c) }
+    }
+
+    pub fn tv_available(c: &Country) -> u8 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_tv_available(c) }
+    }
+
+    pub fn tv(c: &mut Country) -> u8 {
+        // SAFETY: `c` is a valid exclusive `Country`.
+        unsafe { ref_sim_tv(c) }
+    }
+
+    pub fn cp_gain(c: &Country) -> u8 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_cp_gain(c) }
+    }
+
+    pub fn cp_turns_to_next(c: &Country) -> u8 {
+        // SAFETY: as in `election_due`; no division.
+        unsafe { ref_sim_cp_turns_to_next(c) }
+    }
+
+    /// A game over has no condition. In a running game: `turns_per_year != 0`, `orientation < 3`,
+    /// `n_pending <= 8`, `cohab_group < 5` in a cohabitation, every Senate seat count under 12 000.
+    pub fn end_turn(c: &mut Country, report: Option<&mut TurnReport>) {
+        assert!(
+            c.status != 0
+                || (c.turns_per_year != 0
+                    && c.orientation < 3
+                    && usize::from(c.n_pending) <= SIM_MAX_PENDING
+                    && (c.cohab == 0 || c.cohab_group < GRP_COUNT)
+                    && c.senate.iter().all(|&s| s < 12_000))
+        );
+        let report = report.map_or(core::ptr::null_mut(), core::ptr::from_mut);
+        // SAFETY: `c` is exclusive, in the domain checked above; `report` is NULL or a valid `TurnReport`.
+        unsafe { ref_sim_end_turn(c, report) }
+    }
+
+    pub fn set_theme(c: &mut Country, theme: u8) {
+        // SAFETY: `c` is a valid exclusive `Country`.
+        unsafe { ref_sim_set_theme(c, theme) }
+    }
+
+    /// `n_pending <= 8`.
+    pub fn start_second_mandate(c: &mut Country, out: Option<&mut LegislativeResult>) {
+        assert!(usize::from(c.n_pending) <= SIM_MAX_PENDING);
+        let out = out.map_or(core::ptr::null_mut(), core::ptr::from_mut);
+        // SAFETY: `c` is exclusive and reads `pending[..n_pending]`; `out` is NULL or valid.
+        unsafe { ref_sim_start_second_mandate(c, out) }
+    }
+
+    pub fn score_first(c: &Country) -> u16 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_score_first(c) }
+    }
+
+    pub fn score_total(c: &Country) -> u16 {
+        // SAFETY: as in `election_due`.
+        unsafe { ref_sim_score_total(c) }
     }
 }
 
@@ -654,6 +802,34 @@ pub mod actions {
 /// C reference of the translated functions of `budget.c`.
 pub mod budget {
     use super::*;
+
+    /// Never divides by a null `turns_per_year`: the mandate is then over.
+    pub fn due(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_budget_due(c) }
+    }
+
+    pub fn plan_vote(c: &mut Country, p: &BudgetPlan, out: &mut VoteResult) -> u8 {
+        // SAFETY: valid structures, the C reads the 6 levels of `p` and clamps them.
+        unsafe { ref_sim_budget_plan_vote(c, p.lvl.as_ptr(), out) }
+    }
+
+    pub fn plan_force(c: &mut Country, p: &BudgetPlan) -> u8 {
+        // SAFETY: as in `plan_vote`.
+        unsafe { ref_sim_budget_plan_force(c, p.lvl.as_ptr()) }
+    }
+
+    /// `bud_amend_line <= 6` (index of the plan).
+    pub fn definitive_reading(c: &mut Country) -> u8 {
+        assert!(c.bud_amend_line <= 6);
+        // SAFETY: `c` is a valid exclusive `Country`, the index is checked above.
+        unsafe { ref_sim_budget_definitive_reading(c) }
+    }
+
+    pub fn set_defense(c: &mut Country, adjust: i8) {
+        // SAFETY: `c` is a valid exclusive `Country`.
+        unsafe { ref_sim_cohab_set_defense(c, adjust) }
+    }
 
     pub fn current_plan(c: &Country) -> BudgetPlan {
         let mut p = BudgetPlan::default();
