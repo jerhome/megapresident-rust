@@ -59,6 +59,34 @@ const RENAMED: &[&[&str]] = &[
         "sim_has_majority",
         "sim_impeach_votes",
     ],
+    // opinion.c
+    &["sim_opinion_target", "sim_opinion_update"],
+    // economy.c
+    &["sim_economy_update"],
+    // parliament.c
+    &[
+        "group_orientation",
+        "group_seats_start",
+        "parl_affinity",
+        "parl_group_score",
+        "parl_threshold",
+        "parl_vote",
+        "parl_after_vote",
+        "parl_end_turn",
+        "parl_support_seats",
+    ],
+    // senate.c
+    &[
+        "sim_senate_init",
+        "sim_senate_bloc_seats",
+        "sim_senate_has_majority",
+        "sim_senate_support_seats",
+        "sim_impeach_senate_votes",
+        "sim_impeach_would_pass",
+        "sim_senate_renewal_due",
+        "sim_senate_renewal_in",
+        "sim_senate_renew",
+    ],
 ];
 
 const PREFIX: &str = "ref_";
@@ -67,6 +95,8 @@ const PREFIX: &str = "ref_";
 /// tests check that the host C layout is the one of the Rust structures.
 const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/regions.h"
+#include "sim/parliament.h"
+u32 ref_sizeof_vote_result(void) { return (u32)sizeof(VoteResult); }
 s16 ref_sim_clamp(s32 v, s16 lo, s16 hi) { return sim_clamp(v, lo, hi); }
 s16 ref_sim_abs16(s16 v) { return sim_abs16(v); }
 u8 ref_law_mask_get(const LawMask *m, u8 id) { return law_mask_get(m, id); }

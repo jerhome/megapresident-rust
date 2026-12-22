@@ -4,9 +4,10 @@
 //! The `#[repr(C)]` structures of `mp-core` are passed as they are (`sizes` checks them on the host).
 
 use mp_core::budget::BudgetPlan;
+use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
-use mp_core::sim_state::{Country, ELEC_COUNT, Effect, LawMask, REG_COUNT};
+use mp_core::sim_state::{Country, ELEC_COUNT, Effect, GRP_COUNT, LawMask, REG_COUNT};
 
 unsafe extern "C" {
     fn ref_rng_seed(r: *mut Rng, seed: u32);
@@ -45,6 +46,31 @@ unsafe extern "C" {
     fn ref_sim_has_majority(c: *const Country) -> u8;
     fn ref_sim_impeach_votes(c: *const Country) -> u16;
 
+    fn ref_sim_opinion_target(c: *const Country, e: u8) -> i16;
+    fn ref_sim_opinion_update(c: *mut Country);
+    fn ref_sim_economy_update(c: *mut Country);
+
+    static ref_group_orientation: [i8; GRP_COUNT as usize];
+    static ref_group_seats_start: [u16; GRP_COUNT as usize];
+    fn ref_parl_affinity(law_orientation: i8, group_orientation: i8) -> i16;
+    fn ref_parl_group_score(c: *const Country, g: u8, law_orientation: i8) -> i16;
+    fn ref_parl_threshold(c: *const Country, g: u8) -> i16;
+    fn ref_parl_vote(c: *const Country, law_orientation: i8, out: *mut VoteResult);
+    fn ref_parl_after_vote(c: *mut Country, law_orientation: i8, v: *const VoteResult);
+    fn ref_parl_end_turn(c: *mut Country);
+    fn ref_parl_support_seats(c: *const Country) -> u16;
+
+    fn ref_sim_senate_init(c: *mut Country);
+    fn ref_sim_senate_bloc_seats(c: *const Country) -> u16;
+    fn ref_sim_senate_has_majority(c: *const Country) -> u8;
+    fn ref_sim_senate_support_seats(c: *const Country) -> u16;
+    fn ref_sim_impeach_senate_votes(c: *const Country) -> u16;
+    fn ref_sim_impeach_would_pass(c: *const Country) -> u8;
+    fn ref_sim_senate_renewal_due(c: *const Country) -> u8;
+    fn ref_sim_senate_renewal_in(c: *const Country) -> u8;
+    fn ref_sim_senate_renew(c: *mut Country, before: *mut u16);
+
+    fn ref_sizeof_vote_result() -> u32;
     fn ref_sim_clamp(v: i32, lo: i16, hi: i16) -> i16;
     fn ref_sim_abs16(v: i16) -> i16;
     fn ref_law_mask_get(m: *const LawMask, id: u8) -> u8;
@@ -264,5 +290,158 @@ pub mod institutions {
     pub fn impeach_votes(c: &Country) -> u16 {
         // SAFETY: as in `in_bloc`.
         unsafe { ref_sim_impeach_votes(c) }
+    }
+}
+
+/// C reference of `opinion.c`.
+pub mod opinion {
+    use super::*;
+
+    /// `orientation < 3`, `e < 5`, `debt - debt_start <= 46_370` (else `ex * ex` overflows), and
+    /// `turns_per_year != 0` if `mandate > 0`.
+    pub fn target(c: &Country, e: u8) -> i16 {
+        assert_domain(c);
+        assert!(e < ELEC_COUNT);
+        // SAFETY: `c` is a valid `Country`, the table indexes and the arithmetic are checked above.
+        unsafe { ref_sim_opinion_target(c, e) }
+    }
+
+    pub fn update(c: &mut Country) {
+        assert_domain(c);
+        // SAFETY: `c` is a valid exclusive `Country`, in the domain checked above.
+        unsafe { ref_sim_opinion_update(c) }
+    }
+
+    fn assert_domain(c: &Country) {
+        assert_ne!(c.turns_per_year, 0);
+        assert!(c.orientation < 3);
+        assert!(i32::from(c.debt) - i32::from(c.debt_start) <= 46_370);
+    }
+}
+
+/// C reference of `economy.c`.
+pub mod economy {
+    use super::*;
+
+    /// `turns_per_year` must not be 0.
+    pub fn update(c: &mut Country) {
+        assert_ne!(c.turns_per_year, 0);
+        // SAFETY: `c` is a valid exclusive `Country`, the divisor is not 0.
+        unsafe { ref_sim_economy_update(c) }
+    }
+}
+
+/// C reference of `parliament.c`.
+pub mod parliament {
+    use super::*;
+
+    /// `sizeof(VoteResult)` in the host C build.
+    pub fn vote_result_size() -> u32 {
+        // SAFETY: no argument, no side effect.
+        unsafe { ref_sizeof_vote_result() }
+    }
+
+    pub fn group_orientation() -> &'static [i8; GRP_COUNT as usize] {
+        // SAFETY: a `const` table of the C, never written.
+        unsafe { &ref_group_orientation }
+    }
+
+    pub fn group_seats_start() -> &'static [u16; GRP_COUNT as usize] {
+        // SAFETY: as in `group_orientation`.
+        unsafe { &ref_group_seats_start }
+    }
+
+    pub fn affinity(law_orientation: i8, group_orientation: i8) -> i16 {
+        // SAFETY: pure function, defined for every value.
+        unsafe { ref_parl_affinity(law_orientation, group_orientation) }
+    }
+
+    /// `g < 5` (index of `relation` and of a table).
+    pub fn group_score(c: &Country, g: u8, law_orientation: i8) -> i16 {
+        assert!(g < GRP_COUNT);
+        // SAFETY: `c` is a valid `Country`, the index is checked above.
+        unsafe { ref_parl_group_score(c, g, law_orientation) }
+    }
+
+    pub fn threshold(c: &Country, g: u8) -> i16 {
+        // SAFETY: `c` is a valid `Country`; `g` is not an index.
+        unsafe { ref_parl_threshold(c, g) }
+    }
+
+    pub fn vote(c: &Country, law_orientation: i8, out: &mut VoteResult) {
+        // SAFETY: `c` and `out` are valid `#[repr(C)]` structures, `out` exclusive.
+        unsafe { ref_parl_vote(c, law_orientation, out) }
+    }
+
+    pub fn after_vote(c: &mut Country, law_orientation: i8, v: &VoteResult) {
+        // SAFETY: as in `vote`; `c` is exclusive.
+        unsafe { ref_parl_after_vote(c, law_orientation, v) }
+    }
+
+    pub fn end_turn(c: &mut Country) {
+        // SAFETY: `c` is a valid exclusive `Country`; no division by `turns_per_year`.
+        unsafe { ref_parl_end_turn(c) }
+    }
+
+    pub fn support_seats(c: &Country) -> u16 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_parl_support_seats(c) }
+    }
+}
+
+/// C reference of `senate.c`.
+pub mod senate {
+    use super::*;
+
+    pub fn init(c: &mut Country) {
+        // SAFETY: `c` is a valid exclusive `Country`; no overflow for any seat count.
+        unsafe { ref_sim_senate_init(c) }
+    }
+
+    pub fn bloc_seats(c: &Country) -> u16 {
+        // SAFETY: `c` is a valid `Country`, only read.
+        unsafe { ref_sim_senate_bloc_seats(c) }
+    }
+
+    pub fn has_majority(c: &Country) -> u8 {
+        // SAFETY: as in `bloc_seats`.
+        unsafe { ref_sim_senate_has_majority(c) }
+    }
+
+    pub fn support_seats(c: &Country) -> u16 {
+        // SAFETY: as in `bloc_seats`.
+        unsafe { ref_sim_senate_support_seats(c) }
+    }
+
+    pub fn impeach_votes(c: &Country) -> u16 {
+        // SAFETY: as in `bloc_seats`.
+        unsafe { ref_sim_impeach_senate_votes(c) }
+    }
+
+    pub fn impeach_would_pass(c: &Country) -> u8 {
+        // SAFETY: as in `bloc_seats`.
+        unsafe { ref_sim_impeach_would_pass(c) }
+    }
+
+    /// `turns_per_year != 0` unless `turn == 0`.
+    pub fn renewal_due(c: &Country) -> u8 {
+        assert!(c.turn == 0 || c.turns_per_year != 0);
+        // SAFETY: `c` is a valid `Country`; the divisor is not 0 when the C divides.
+        unsafe { ref_sim_senate_renewal_due(c) }
+    }
+
+    /// `turns_per_year` must not be 0.
+    pub fn renewal_in(c: &Country) -> u8 {
+        assert_ne!(c.turns_per_year, 0);
+        // SAFETY: `c` is a valid `Country`, the divisor is not 0.
+        unsafe { ref_sim_senate_renewal_in(c) }
+    }
+
+    /// Every Senate seat count must be under 12 000 (else `w * total` overflows).
+    pub fn renew(c: &mut Country, before: Option<&mut [u16; GRP_COUNT as usize]>) {
+        assert!(c.senate.iter().all(|&s| s < 12_000));
+        let before = before.map_or(core::ptr::null_mut(), |b| b.as_mut_ptr());
+        // SAFETY: `c` is a valid exclusive `Country`; `before` is NULL or holds 5 writable seats.
+        unsafe { ref_sim_senate_renew(c, before) }
     }
 }
