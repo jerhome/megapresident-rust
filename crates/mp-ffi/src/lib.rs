@@ -3,9 +3,13 @@
 #![cfg_attr(target_os = "none", no_std)]
 #![allow(unsafe_code)]
 
+pub mod economy;
 pub mod effects;
+pub mod opinion;
+pub mod parliament;
 pub mod regions;
 pub mod rng;
+pub mod senate;
 
 // Layout of the shared structures, checked for the 68000 only (ADR 0003): generated from
 // tools/layout/layout.toml by tools/layout/layout.py.
