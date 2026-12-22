@@ -8,6 +8,8 @@ use crate::{Bench, COUNTRY_WORDS, Differs, MODULES, State};
 #[cfg(not(target_os = "none"))]
 use mp_ffi as _;
 
+use mp_core::sim_state::{PendingLaw, SIM_MAX_PENDING, STATUS_PLAYING};
+
 /// Both sides of the comparison, called through the C ABI: the reference (`ref_*`) and the export of `mp-ffi`.
 macro_rules! sides {
     ($($name:ident / $reference:ident ( $($arg:ident : $ty:ty),* ) $(-> $ret:ty)?;)*) => {
@@ -21,6 +23,8 @@ macro_rules! sides {
 // Alphabetical, here and in `RUNNERS`: modules added in parallel then rarely touch the same lines.
 mod economy;
 mod effects;
+mod events;
+mod laws;
 mod opinion;
 mod parliament;
 mod regions;
@@ -33,6 +37,8 @@ type Runner = fn(&mut Bench) -> Outcome;
 const RUNNERS: &[(&str, Runner)] = &[
     ("economy", economy::run),
     ("effects", effects::run),
+    ("events", events::run),
+    ("laws", laws::run),
     ("opinion", opinion::run),
     ("parliament", parliament::run),
     ("regions", regions::run),
@@ -115,6 +121,10 @@ impl Sweep {
         if c.turns_per_year == 0 {
             c.turns_per_year = 1;
         }
+        // Beyond the queue, the C reads out of the array.
+        if c.n_pending as usize > SIM_MAX_PENDING {
+            c.n_pending %= SIM_MAX_PENDING as u8 + 1;
+        }
         s
     }
 
@@ -177,6 +187,23 @@ impl Sweep {
         c.pm = self.below(4) as u8;
         c.mandate = self.below(2) as u8;
         c.cohab = self.below(2) as u8;
+        // Derived generator, this one is left untouched: the modules written before these fields keep their draws.
+        let mut d = Sweep((self.0 ^ 0x5851_F42D) | 1);
+        // Mostly a running game, else almost every call answers "game over".
+        c.status = if d.below(16) == 0 {
+            d.next() as u8
+        } else {
+            STATUS_PLAYING
+        };
+        c.last_event = d.below(53) as u8;
+        c.n_pending = d.below(SIM_MAX_PENDING as u32 + 1) as u8;
+        for p in &mut c.pending {
+            // The 40 laws and four unknown ones.
+            *p = PendingLaw {
+                law: d.below(44) as u8,
+                turns_left: d.below(4) as u8,
+            };
+        }
         s
     }
 }
@@ -190,6 +217,7 @@ fn bound_states() -> [State; 4] {
         if c.turns_per_year == 0 {
             c.turns_per_year = 4;
         }
+        c.n_pending = c.n_pending.min(SIM_MAX_PENDING as u8);
         s
     })
 }
