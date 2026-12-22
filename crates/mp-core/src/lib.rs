@@ -3,6 +3,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod actions;
 pub mod budget;
 pub mod cohab;
 pub mod economy;

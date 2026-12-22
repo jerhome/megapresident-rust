@@ -3,7 +3,7 @@
 use mp_core::parliament::{self, VoteResult};
 use mp_core::sim_state::{Country, GRP_COUNT};
 
-/// `extern const s8 group_orientation[GRP_COUNT]`, still read by cohab.c.
+/// `extern const s8 group_orientation[GRP_COUNT]` (sim/parliament.h; compared by the 68000 bench).
 // The tables are copies for the same reason as `region_profiles` (see regions.rs).
 #[unsafe(no_mangle)]
 #[allow(non_upper_case_globals)]
