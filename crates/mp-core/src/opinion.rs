@@ -44,7 +44,7 @@ static PILLAR_WEIGHT: [[u8; PIL_TOTAL as usize]; ELEC_COUNT as usize] = [
 ];
 
 // `inline(always)`: keeps the C-ABI wrappers of mp-ffi from being bare tail calls (see regions.rs).
-/// Opinion target of an electorate, in tenths of % (0-1000) (opinion.c:44-77).
+/// Opinion target of an electorate, in tenths of % (0-1000) (opinion.c:43-77).
 ///
 /// The C reads out of its tables for `e >= ELEC_COUNT` or `orientation >= ORIENT_COUNT`
 /// (undefined): here the target is 0 in the first case, the affinity is 0 in the second.
@@ -97,7 +97,7 @@ pub fn sim_opinion_target(c: &Country, e: u8) -> i16 {
 }
 
 /// One turn of opinion: inertia and noise per electorate (5 draws), then erosion of the
-/// grace (opinion.c:79-95). `turns_per_year == 0` is a division by zero, as in C.
+/// grace (opinion.c:79-96). `turns_per_year == 0` is a division by zero, as in C.
 #[inline(always)]
 pub fn sim_opinion_update(c: &mut Country) {
     let tpy = c.turns_per_year as i16;

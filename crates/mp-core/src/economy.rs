@@ -43,7 +43,7 @@ fn growth_trend(c: &Country) -> i16 {
 
 // `inline(always)`: keeps the C-ABI wrapper of mp-ffi from being a bare tail call (see regions.rs).
 /// One turn of economy: growth, unemployment, debt, then social tension; one draw
-/// (economy.c:34-80). `turns_per_year == 0` is a division by zero, as in C.
+/// (economy.c:34-77). `turns_per_year == 0` is a division by zero, as in C.
 #[inline(always)]
 pub fn sim_economy_update(c: &mut Country) {
     let tpy = c.turns_per_year as i16;

@@ -4,7 +4,7 @@ use mp_core::opinion;
 use mp_core::sim_state::Country;
 
 /// # Safety
-/// `c` points to a valid `Country`.
+/// `c` points to a valid `Country`; `turns_per_year != 0`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sim_opinion_target(c: *const Country, electorate: u8) -> i16 {
     // SAFETY: the C caller passes a valid pointer to a `Country` (sim/sim.h contract).

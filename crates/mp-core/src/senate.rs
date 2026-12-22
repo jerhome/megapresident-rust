@@ -21,7 +21,7 @@ const SEN_NOISE: i16 = 25;
 const SEN_BIAS: i32 = 0;
 
 /// Splits `total` seats in proportion to the weights, largest remainders first; on a tie the
-/// lowest index wins (senate.c:18-36). `w * total` overflows with unrealistic seat counts (UB
+/// lowest index wins (senate.c:17-36). `w * total` overflows with unrealistic seat counts (UB
 /// in C): it wraps here.
 fn distribute(out: &mut [u16; GRP_COUNT as usize], w: &[i32; GRP_COUNT as usize], total: u16) {
     let mut wsum: i32 = 0;

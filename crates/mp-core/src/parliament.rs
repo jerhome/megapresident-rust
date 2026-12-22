@@ -90,7 +90,7 @@ pub fn parl_vote(c: &Country, law_orientation: i8, out: &mut VoteResult) {
     out.adopted = (out.votes_pour >= SEATS_MAJORITY) as u8;
 }
 
-/// Relations after a vote (parliament.c:49-62). Takes only the `VoteResult` fields that are
+/// Relations after a vote (parliament.c:49-63). Takes only the `VoteResult` fields that are
 /// read: `sim_force_law` leaves the others uninitialised (sim.c:263-265).
 #[inline(always)]
 pub fn parl_after_vote(
@@ -112,7 +112,7 @@ pub fn parl_after_vote(
 }
 
 /// End of turn: relations drift by one point per quarter towards their base, shifted by
-/// popularity (parliament.c:64-77).
+/// popularity (parliament.c:65-78).
 #[inline(always)]
 pub fn parl_end_turn(c: &mut Country) {
     let popmod = ((sim_popularity(c) as i32 - 450) / 25) as i16;
@@ -138,7 +138,7 @@ pub fn parl_end_turn(c: &mut Country) {
     }
 }
 
-/// Seats of the groups whose relation is at least 50 (parliament.c:79-86).
+/// Seats of the groups whose relation is at least 50 (parliament.c:80-87).
 #[inline(always)]
 pub fn parl_support_seats(c: &Country) -> u16 {
     let mut s: u16 = 0;
