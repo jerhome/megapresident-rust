@@ -9,6 +9,7 @@ pub mod economy;
 pub mod effects;
 pub mod events;
 pub mod institutions;
+pub mod laws;
 pub mod opinion;
 pub mod parliament;
 pub mod regions;
