@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn adoption_halves_government_opinion() {
         // LOI_SMIC: popular +4, upper -3 (readable units, x10). Its third immediate effect is
-        // beyond n_immediate = 2 (laws.c:13-15): the young do not move.
+        // beyond n_immediate = 2 (laws.c:10-12): the young do not move.
         for (gov, want) in [
             (0, [540, 500, 470, 500, 500]),
             (1, [520, 500, 490, 500, 500]),

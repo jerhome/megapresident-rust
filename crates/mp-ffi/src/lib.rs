@@ -3,9 +3,12 @@
 #![cfg_attr(target_os = "none", no_std)]
 #![allow(unsafe_code)]
 
+pub mod actions;
+pub mod cohab;
 pub mod economy;
 pub mod effects;
 pub mod events;
+pub mod laws;
 pub mod opinion;
 pub mod parliament;
 pub mod regions;

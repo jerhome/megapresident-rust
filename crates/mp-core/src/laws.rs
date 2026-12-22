@@ -686,7 +686,7 @@ pub fn law_pending_turns(c: &Country, id: u8) -> u8 {
     0
 }
 
-/// `LAW_OK`, or the reason why the law cannot be proposed (laws.c:208-219).
+/// `LAW_OK`, or the reason why the law cannot be proposed (laws.c:209-219).
 #[inline(always)]
 pub fn law_can_propose(c: &Country, id: u8) -> u8 {
     let Some(law) = law_get(id) else {
@@ -711,7 +711,7 @@ pub fn law_can_propose(c: &Country, id: u8) -> u8 {
 }
 
 /// Applies the laws that reach maturity, writes their ids to `out` and returns their number
-/// (laws.c:221-244). The rest of `out` is not written. An unknown law is removed and listed,
+/// (laws.c:221-245). The rest of `out` is not written. An unknown law is removed and listed,
 /// without effect.
 #[inline(always)]
 pub fn law_process_pending(c: &mut Country, out: &mut [u8; SIM_MAX_PENDING]) -> u8 {
@@ -730,7 +730,7 @@ pub fn law_process_pending(c: &mut Country, out: &mut [u8; SIM_MAX_PENDING]) -> 
         }
         out[n as usize] = id;
         n += 1;
-        // Ordered removal; the old last entry stays in place (laws.c:236-241).
+        // Ordered removal; the old last entry stays in place (laws.c:237-242).
         let mut j = i as usize;
         while j + 1 < c.n_pending as usize {
             c.pending[j] = c.pending[j + 1];

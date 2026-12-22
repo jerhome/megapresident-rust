@@ -4,9 +4,11 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::actions::RefResult;
 use mp_core::events::EventChoice;
 use mp_core::events::EventCond;
 use mp_core::events::EventDef;
+use mp_core::laws::LawDef;
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
@@ -156,3 +158,21 @@ check_field!(EventDef, weight, 1, 1);
 check_field!(EventDef, cond, 2, 4);
 check_field!(EventDef, n_choices, 6, 1);
 check_field!(EventDef, choices, 7, 39);
+
+// LawDef (sim/laws.h)
+check_struct!(LawDef, 27, 1);
+check_field!(LawDef, id, 0, 1);
+check_field!(LawDef, cost, 1, 1);
+check_field!(LawDef, delay_q, 2, 1);
+check_field!(LawDef, orientation, 3, 1);
+check_field!(LawDef, n_effects, 4, 1);
+check_field!(LawDef, n_immediate, 5, 1);
+check_field!(LawDef, effects, 6, 12);
+check_field!(LawDef, immediate, 18, 8);
+check_field!(LawDef, sovereign, 26, 1);
+
+// RefResult (sim/actions.h)
+check_struct!(RefResult, 14, 2);
+check_field!(RefResult, yes_elec, 0, 10);
+check_field!(RefResult, yes, 10, 2);
+check_field!(RefResult, adopted, 12, 1);
