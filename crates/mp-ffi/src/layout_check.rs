@@ -4,6 +4,7 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::actions::RefResult;
 use mp_core::events::EventChoice;
 use mp_core::events::EventCond;
 use mp_core::events::EventDef;
@@ -169,3 +170,9 @@ check_field!(LawDef, n_immediate, 5, 1);
 check_field!(LawDef, effects, 6, 12);
 check_field!(LawDef, immediate, 18, 8);
 check_field!(LawDef, sovereign, 26, 1);
+
+// RefResult (sim/actions.h)
+check_struct!(RefResult, 14, 2);
+check_field!(RefResult, yes_elec, 0, 10);
+check_field!(RefResult, yes, 10, 2);
+check_field!(RefResult, adopted, 12, 1);

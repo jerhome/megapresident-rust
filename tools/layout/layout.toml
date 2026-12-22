@@ -277,3 +277,15 @@ fields = [
     { c = "immediate", rust = "immediate", type = "Effect[4]", offset = 18, size = 8 },
     { c = "sovereign", rust = "sovereign", type = "u8", offset = 26, size = 1 },
 ]
+
+[[struct]]
+c = "RefResult"
+rust = "mp_core::actions::RefResult"
+header = "sim/actions.h"
+size = 14
+align = 2
+fields = [
+    { c = "yes_elec", rust = "yes_elec", type = "s16[5]", offset = 0, size = 10 },
+    { c = "yes", rust = "yes", type = "s16", offset = 10, size = 2 },
+    { c = "adopted", rust = "adopted", type = "u8", offset = 12, size = 1 },
+]

@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 #include "game/game_state.h"
+#include "sim/actions.h"
 #include "sim/election.h"
 #include "sim/events.h"
 #include "sim/institutions.h"
@@ -200,3 +201,9 @@ MP_FIELD(LawDef, n_immediate, 5, 1);
 MP_FIELD(LawDef, effects, 6, 12);
 MP_FIELD(LawDef, immediate, 18, 8);
 MP_FIELD(LawDef, sovereign, 26, 1);
+
+/* RefResult (sim/actions.h), Rust mp_core::actions::RefResult */
+MP_STRUCT(RefResult, 14, 2);
+MP_FIELD(RefResult, yes_elec, 0, 10);
+MP_FIELD(RefResult, yes, 10, 2);
+MP_FIELD(RefResult, adopted, 12, 1);

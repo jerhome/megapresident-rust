@@ -4,7 +4,7 @@ use mp_core::laws::{self, LAW_DEFS, LOI_COUNT, LawDef};
 use mp_core::sim_state::{Country, SIM_MAX_PENDING};
 
 /// The laws (`extern const LawDef law_defs[LOI_COUNT]`), byte for byte the same data as the C
-/// table; read-only, so it stays in ROM. `cohab.c` and the C tests index it directly.
+/// table; read-only, so it stays in ROM. The C tests index it directly.
 // The copy is the price of mp-core being `forbid(unsafe_code)`: `no_mangle` is an unsafe attribute.
 #[unsafe(no_mangle)]
 #[allow(non_upper_case_globals)]
