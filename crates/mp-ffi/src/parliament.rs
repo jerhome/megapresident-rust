@@ -9,7 +9,7 @@ use mp_core::sim_state::{Country, GRP_COUNT};
 #[allow(non_upper_case_globals)]
 pub static group_orientation: [i8; GRP_COUNT as usize] = parliament::GROUP_ORIENTATION;
 
-/// `extern const u16 group_seats_start[GRP_COUNT]`, still read by institutions.c.
+/// `extern const u16 group_seats_start[GRP_COUNT]` (sim/parliament.h).
 #[unsafe(no_mangle)]
 #[allow(non_upper_case_globals)]
 pub static group_seats_start: [u16; GRP_COUNT as usize] = parliament::GROUP_SEATS_START;

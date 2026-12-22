@@ -5,9 +5,11 @@
 use core::mem::{align_of, offset_of, size_of};
 
 use mp_core::actions::RefResult;
+use mp_core::election::ElectionResult;
 use mp_core::events::EventChoice;
 use mp_core::events::EventCond;
 use mp_core::events::EventDef;
+use mp_core::institutions::LegislativeResult;
 use mp_core::laws::LawDef;
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
@@ -124,6 +126,25 @@ check_field!(Country, bud_amend_line, 181, 1);
 check_field!(Country, bud_amend_from, 182, 1);
 check_field!(Country, cohab_def_adj, 183, 1);
 check_field!(Country, rng, 184, 4);
+
+// ElectionResult (sim/election.h)
+check_struct!(ElectionResult, 24, 2);
+check_field!(ElectionResult, cand, 0, 5);
+check_field!(ElectionResult, round1, 6, 10);
+check_field!(ElectionResult, finalist, 16, 2);
+check_field!(ElectionResult, round2, 18, 4);
+check_field!(ElectionResult, elected, 22, 1);
+
+// LegislativeResult (sim/institutions.h)
+check_struct!(LegislativeResult, 28, 2);
+check_field!(LegislativeResult, seats_before, 0, 10);
+check_field!(LegislativeResult, seats_after, 10, 10);
+check_field!(LegislativeResult, bloc_before, 20, 2);
+check_field!(LegislativeResult, bloc_after, 22, 2);
+check_field!(LegislativeResult, majority, 24, 1);
+check_field!(LegislativeResult, won, 25, 1);
+check_field!(LegislativeResult, cohab_started, 26, 1);
+check_field!(LegislativeResult, cohab_ended, 27, 1);
 
 // RegionProfile (sim/regions.h)
 check_struct!(RegionProfile, 14, 2);
