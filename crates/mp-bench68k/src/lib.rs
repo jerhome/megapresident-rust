@@ -4,11 +4,23 @@
 //! The result is a [`Report`] in RAM. It names the current case before each call, so a crash or an endless loop
 //! leaves `verdict == RUNNING` with the culprit in place. The same code runs on the PC (`tests/bench.rs`).
 //!
+//! Besides `Country`, a [`State`] holds an output area for what a function writes through a pointer (`VoteResult`,
+//! `before` of the senate): see [`State::country_and_out`]; NULL is simply passed by the case instead of it.
+//!
+//! Adding a module `<name>` (`src/sim/<name>.c`), after its export in `mp-ffi`:
+//! 1. `symbols.txt`: one line, the module then its exported symbols (`name[n]` for a table of `n` entries);
+//! 2. `src/cases/<name>.rs`: `sides!`, one `const X: Func = Func::named("symbol")` per symbol, `pub fn run`;
+//!    a table goes through the return value, one case per entry (see `regions`);
+//! 3. `src/cases/mod.rs`: `mod <name>;` and its line in `RUNNERS`, in alphabetical order;
+//! 4. `TRANSLATED` in the root `Makefile`, then `make banc68k`.
+//!
+//! Functions defined only for realistic values: restrict the states of this module alone, with [`State::restrict`]
+//! on those of `Sweep::state` and `bound_states`.
+//!
 //! Test-only crate, never linked into the game ROM: it calls C, hence `unsafe`, with a `SAFETY:` comment per block.
 #![cfg_attr(target_os = "none", no_std)]
 #![allow(unsafe_code)]
 
-mod abi;
 mod cases;
 
 use mp_core::sim_state::Country;
@@ -17,11 +29,14 @@ mod report;
 
 pub use report::*;
 
-const WORDS: usize = size_of::<Country>() / 4;
+const COUNTRY_WORDS: usize = size_of::<Country>() / 4;
+/// Output area after the `Country`, compared like it: 32 bytes.
+const OUT_WORDS: usize = 8;
+const WORDS: usize = COUNTRY_WORDS + OUT_WORDS;
 const _: () = assert!(size_of::<Country>().is_multiple_of(4) && align_of::<Country>() <= 4);
 
 /// Raw state: whole words, so padding bytes are initialized and compared too. `Country` holds only integers, so
-/// any content is a valid `Country` (and, for its first bytes, a valid `Rng`).
+/// any content is a valid `Country` (and, for its first bytes, a valid `Rng`). The output area follows it.
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
 pub struct State(pub [u32; WORDS]);
@@ -33,6 +48,21 @@ impl State {
         // SAFETY: same size, sufficient alignment (asserted above), exclusive borrow; integers only, so every bit
         // pattern is valid. Writing fields leaves the padding initialized in practice: it is never copied whole.
         unsafe { &mut *self.0.as_mut_ptr().cast::<Country>() }
+    }
+
+    /// The `Country`, and the output area seen as a `T` (integers only), for a function that fills one by pointer.
+    pub fn country_and_out<T>(&mut self) -> (&mut Country, *mut T) {
+        const { assert!(size_of::<T>() <= OUT_WORDS * 4 && align_of::<T>() <= 4) };
+        let (country, out) = self.0.split_at_mut(COUNTRY_WORDS);
+        // SAFETY: as in `country`; the two halves do not overlap.
+        let country = unsafe { &mut *country.as_mut_ptr().cast::<Country>() };
+        (country, out.as_mut_ptr().cast())
+    }
+
+    /// The same state with its `Country` brought into the domain of a module.
+    pub fn restrict(mut self, domain: impl FnOnce(&mut Country)) -> State {
+        domain(self.country());
+        self
     }
 
     /// Word by word: `==` on the array would call `memcmp`, which the SGDK libraries may not have.
@@ -78,12 +108,12 @@ impl<'a> Bench<'a> {
         reference: impl FnOnce(&mut State) -> u32,
         rust: impl FnOnce(&mut State) -> u32,
     ) -> Result<(), Differs> {
-        let done = &mut self.report.calls[func as usize];
+        let done = &mut self.report.calls[func.0 as usize];
         let number = *done;
         // Volatile: must be in RAM before the calls, which may never return.
         // SAFETY: plain writes through valid exclusive references.
         unsafe {
-            core::ptr::write_volatile(&mut self.report.func, func as u16);
+            core::ptr::write_volatile(&mut self.report.func, func.0);
             core::ptr::write_volatile(&mut self.report.case, number);
             core::ptr::write_volatile(&mut self.report.args, args);
         }
@@ -93,7 +123,7 @@ impl<'a> Bench<'a> {
         let ret_c = reference(&mut self.c);
         let ret_rust = rust(&mut self.rust);
         if ret_c == ret_rust && self.c.same(&self.rust) {
-            self.report.calls[func as usize] = number + 1;
+            self.report.calls[func.0 as usize] = number + 1;
             return Ok(());
         }
         self.report.ret_c = ret_c;
@@ -104,7 +134,10 @@ impl<'a> Bench<'a> {
                 let n = self.report.n_diffs as usize;
                 if n < MAX_DIFFS {
                     self.report.diffs[n] = ByteDiff {
-                        offset: offset as u16,
+                        offset: match offset.checked_sub(COUNTRY_WORDS * 4) {
+                            Some(out) => OUT_FLAG | out as u16,
+                            None => offset as u16,
+                        },
                         before: self.before.byte(offset),
                         c,
                         rust,

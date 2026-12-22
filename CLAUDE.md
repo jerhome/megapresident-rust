@@ -99,7 +99,7 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
 - `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
   `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
-  sans écran. Ajouter un module : `symbols.txt`, `NAMES` et `MODULES` (`report.rs`), `abi.rs`, `cases.rs`.
+  sans écran. Ajouter un module : `symbols.txt`, `src/cases/<module>.rs`, `src/cases/mod.rs`.
 - Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k|banc68k` doit échouer.
 - `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert**, et
   `make banc68k` vert pour un module du cœur (ADR 0007).

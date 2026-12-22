@@ -8,7 +8,8 @@
 
 use crate::gdb::{Error, Gdb};
 use crate::report::{
-    ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, RED, REPORT_SIZE, Report, min_cases,
+    ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, OUT_FLAG, RED, REPORT_SIZE, Report,
+    min_cases,
 };
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
@@ -168,15 +169,9 @@ fn status(command: &mut Command) -> Result<(), String> {
     }
 }
 
-/// `-D` options renaming the exported symbols of the translated modules, from `symbols.txt`.
-fn renames(symbols: &str) -> String {
-    symbols
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .flat_map(|l| l.split_whitespace().skip(1))
-        .map(|s| format!("-D{s}=ref_{s}"))
-        .collect::<Vec<_>>()
-        .join(" ")
+/// `-D` options renaming the exported symbols of the translated modules (`symbols.txt`).
+fn renames() -> String {
+    NAMES.map(|(_, s)| format!("-D{s}=ref_{s}")).join(" ")
 }
 
 /// Stages the sources in `out/banc68k/rom` and builds `out/banc68k/rom.bin` (and `rom.sym`).
@@ -225,9 +220,7 @@ fn build(root: &Path, lib: &Path) -> Result<PathBuf, String> {
     status(
         Command::new(root.join("scripts/build_rom.sh"))
             .args([&stage, &rom])
-            .arg(renames(&read(
-                &root.join("crates/mp-bench68k/symbols.txt"),
-            )?))
+            .arg(renames())
             // libmd first (it asks for `main`, given by the bench), and last (runtime of the Rust objects).
             .arg("/sgdk/lib/libmd.a /src/libmpbench.a /src/libmpcore.a /sgdk/lib/libmd.a")
             .current_dir(root),
@@ -436,9 +429,17 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
                 s += &format!("\n  retour : C {:#x}, Rust {:#x}", r.ret_c, r.ret_rust);
             }
             for d in r.diffs.iter().take((r.n_diffs as usize).min(MAX_DIFFS)) {
+                let area = if d.offset & OUT_FLAG != 0 {
+                    "sortie, "
+                } else {
+                    ""
+                };
                 s += &format!(
-                    "\n  octet {} : avant {:#04x}, C {:#04x}, Rust {:#04x}",
-                    d.offset, d.before, d.c, d.rust
+                    "\n  {area}octet {} : avant {:#04x}, C {:#04x}, Rust {:#04x}",
+                    d.offset & !OUT_FLAG,
+                    d.before,
+                    d.c,
+                    d.rust
                 );
             }
             if r.n_diffs as usize > MAX_DIFFS {
@@ -466,13 +467,22 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::RANDOM_CASES;
+    use crate::report::{Func, RANDOM_CASES};
     use std::io::{Read, Write};
 
     const LISTING: &str = "00000200 T _start\n00000300 t _Address_Error\n00000310 t _Zero_Divide\n\
                            00000400 T _VINT\n00001000 T mp_bench_run\n00001100 T mp_bench_tick\n\
                            e0ff0100 D mp_bench_modules\ne0ff0200 B mp_bench_report\n";
     const REPORT_AT: usize = 0x200;
+    const CALLS_AT: usize = offset_of!(Report, calls);
+
+    fn func(name: &str) -> u16 {
+        Func::named(name).0
+    }
+
+    fn effects() -> usize {
+        MODULES.iter().position(|m| *m == "effects").unwrap()
+    }
 
     fn encode(verdict: u16, func: u16, n_diffs: u32) -> Vec<u8> {
         let mut b = MAGIC.to_be_bytes().to_vec();
@@ -481,7 +491,7 @@ mod tests {
             b.extend(u32::to_be_bytes(v));
         }
         b.extend([0, 12, 1, 2, 3, 0]);
-        b.resize(84, 0);
+        b.resize(CALLS_AT, 0);
         for i in 0..NAMES.len() as u32 {
             b.extend((RANDOM_CASES + i).to_be_bytes());
         }
@@ -553,8 +563,13 @@ mod tests {
     fn follow(stops: &[u32], report: Vec<u8>, hang: bool, timeout_ms: u64) -> (Outcome, Vec<u8>) {
         let symbols = Symbols::parse(LISTING).unwrap();
         let (mut gdb, thread) = emulator(stops.to_vec(), report, hang);
-        let outcome = watch(&mut gdb, &symbols, 1, Duration::from_millis(timeout_ms))
-            .unwrap_or_else(Outcome::Lost);
+        let outcome = watch(
+            &mut gdb,
+            &symbols,
+            effects(),
+            Duration::from_millis(timeout_ms),
+        )
+        .unwrap_or_else(Outcome::Lost);
         drop(gdb);
         (outcome, thread.join().unwrap())
     }
@@ -568,24 +583,26 @@ mod tests {
     fn green_after_a_few_ticks_with_the_module_selected() {
         let (outcome, ram) = follow(
             &[0x1000, 0x1100, 0x1100, 0x1100],
-            encode(GREEN, 7, 0),
+            encode(GREEN, func("sim_apply_effects"), 0),
             false,
             5000,
         );
         let Outcome::Green(r) = &outcome else {
-            panic!("{}", describe(1, &outcome, Duration::ZERO))
+            panic!("{}", describe(effects(), &outcome, Duration::ZERO))
         };
-        assert_eq!(r.calls[12], RANDOM_CASES + 12);
-        assert_eq!(ram[0x100..0x102], [0, 0b10]);
+        let last = NAMES.len() - 1;
+        assert_eq!(r.calls[last], RANDOM_CASES + last as u32);
+        assert_eq!(ram[0x100..0x102], (1u16 << effects()).to_be_bytes());
     }
 
     #[test]
     fn green_with_too_few_cases_is_a_failure() {
-        let mut report = encode(GREEN, 7, 0);
+        let mut report = encode(GREEN, func("sim_apply_effects"), 0);
         // `sim_effect_scale`, one case short.
-        report[84 + 4 * 5..84 + 4 * 6].copy_from_slice(&(RANDOM_CASES - 1).to_be_bytes());
+        let at = CALLS_AT + 4 * func("sim_effect_scale") as usize;
+        report[at..at + 4].copy_from_slice(&(RANDOM_CASES - 1).to_be_bytes());
         let (outcome, _) = follow(&[0x1000, 0x1100], report, false, 5000);
-        let text = describe(1, &outcome, Duration::ZERO);
+        let text = describe(effects(), &outcome, Duration::ZERO);
         assert!(text.contains("effects    ROUGE"), "{text}");
         assert!(text.contains("sim_effect_scale : 9999 cas"), "{text}");
     }
@@ -598,9 +615,14 @@ mod tests {
 
     #[test]
     fn red_names_the_function_the_inputs_and_the_bytes() {
-        let (outcome, _) = follow(&[0x1000, 0x1100], encode(RED, 6, 1), false, 5000);
+        let (outcome, _) = follow(
+            &[0x1000, 0x1100],
+            encode(RED, func("sim_apply_effect"), 1),
+            false,
+            5000,
+        );
         assert!(matches!(outcome, Outcome::Red(_)));
-        let text = describe(1, &outcome, Duration::ZERO);
+        let text = describe(effects(), &outcome, Duration::ZERO);
         for part in [
             "effects    ROUGE",
             "sim_apply_effect, cas n° 42, entrées 0x6 0xfffffffd 0x0",
@@ -613,8 +635,13 @@ mod tests {
 
     #[test]
     fn an_exception_is_a_failure_with_its_culprit() {
-        let (outcome, _) = follow(&[0x1000, 0x1100, 0x300], encode(1, 6, 0), false, 5000);
-        let text = describe(1, &outcome, Duration::ZERO);
+        let (outcome, _) = follow(
+            &[0x1000, 0x1100, 0x300],
+            encode(1, func("sim_apply_effect"), 0),
+            false,
+            5000,
+        );
+        let text = describe(effects(), &outcome, Duration::ZERO);
         assert!(
             matches!(outcome, Outcome::Crash("_Address_Error", _)),
             "{text}"
@@ -627,7 +654,7 @@ mod tests {
         // Ticks go on, the bench never ends.
         let mut stops = vec![0x1100; 200_000];
         stops[0] = 0x1000;
-        let (outcome, _) = follow(&stops, encode(1, 6, 0), false, 100);
+        let (outcome, _) = follow(&stops, encode(1, func("sim_apply_effect"), 0), false, 100);
         assert!(matches!(outcome, Outcome::Hung(_)));
         // Silent emulator, then an emulator that quits.
         let (outcome, _) = follow(&[0x1000, 0x1100, 0x1100], vec![], true, 100);
@@ -646,29 +673,34 @@ mod tests {
         let s = Symbols::parse(LISTING).unwrap();
         assert_eq!((s.report, s.run, s.tick), (0xFF_0200, 0x1000, 0x1100));
         assert!(Symbols::parse("00000400 T _VINT\n00000300 t _Address_Error\n").is_err());
-        assert!(options(&["opinion".into()]).is_err());
-        assert_eq!(options(&["regions".into()]).unwrap().modules, [2]);
-        assert_eq!(options(&[]).unwrap().modules, [0, 1, 2]);
-        assert_eq!(
-            renames("# x y\nrng rng_seed rng_next\n"),
-            "-Drng_seed=ref_rng_seed -Drng_next=ref_rng_next"
-        );
+        assert!(options(&["nosuchmodule".into()]).is_err());
+        let last = MODULES.len() - 1;
+        let one = options(&[MODULES[last].into()]).unwrap();
+        assert_eq!(one.modules, [last]);
+        let all: Vec<usize> = (0..MODULES.len()).collect();
+        assert_eq!(options(&[]).unwrap().modules, all);
+        let renames = renames();
+        assert!(renames.starts_with("-D"), "{renames}");
+        for part in [
+            "-Drng_seed=ref_rng_seed",
+            "-Dregion_profiles=ref_region_profiles ",
+        ] {
+            assert!(renames.contains(part), "{part:?} missing in {renames}");
+        }
     }
 
-    /// `symbols.txt` (what is renamed) and the report (what is compared) must list the same functions.
     #[test]
-    fn symbols_file_and_report_agree() {
-        let text = include_str!("../../../crates/mp-bench68k/symbols.txt");
-        let listed: Vec<(&str, &str)> = text
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-            .flat_map(|l| {
-                let mut words = l.split_whitespace();
-                let module = words.next().unwrap();
-                words.map(move |s| (module, s))
-            })
-            .collect();
-        assert_eq!(listed, NAMES);
+    fn a_byte_of_the_output_is_named_as_such() {
+        let mut r = decode(&encode(RED, func("sim_apply_effect"), 1));
+        r.diffs[0].offset = OUT_FLAG | 16;
+        let text = describe(effects(), &Outcome::Red(r), Duration::ZERO);
+        assert!(text.contains("sortie, octet 16 : avant"), "{text}");
+    }
+
+    #[test]
+    fn tables_need_one_case_per_entry() {
+        assert_eq!(min_cases("region_profiles"), 13);
+        assert_eq!(min_cases("rng_next"), RANDOM_CASES);
         assert!(NAMES.iter().all(|n| MODULES.contains(&n.0)));
     }
 }
