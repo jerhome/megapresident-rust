@@ -184,12 +184,6 @@ unsafe extern "C" {
     fn ref_sizeof_sim_setup() -> u32;
     fn ref_sizeof_turn_report() -> u32;
 
-    fn ref_sim_budget_due(c: *const Country) -> u8;
-    fn ref_sim_budget_plan_vote(c: *mut Country, p: *const i8, out: *mut VoteResult) -> u8;
-    fn ref_sim_budget_plan_force(c: *mut Country, p: *const i8) -> u8;
-    fn ref_sim_budget_definitive_reading(c: *mut Country) -> u8;
-    fn ref_sim_cohab_set_defense(c: *mut Country, adjust: i8);
-
     fn ref_sim_referendum_check(c: *const Country, law_id: u8) -> u8;
     fn ref_sim_referendum_preview(c: *const Country, law_id: u8, out: *mut RefResult);
     fn ref_sim_referendum(c: *mut Country, law_id: u8, out: *mut RefResult) -> u8;
@@ -802,34 +796,6 @@ pub mod actions {
 /// C reference of the translated functions of `budget.c`.
 pub mod budget {
     use super::*;
-
-    /// Never divides by a null `turns_per_year`: the mandate is then over.
-    pub fn due(c: &Country) -> u8 {
-        // SAFETY: `c` is a valid `Country`, only read.
-        unsafe { ref_sim_budget_due(c) }
-    }
-
-    pub fn plan_vote(c: &mut Country, p: &BudgetPlan, out: &mut VoteResult) -> u8 {
-        // SAFETY: valid structures, the C reads the 6 levels of `p` and clamps them.
-        unsafe { ref_sim_budget_plan_vote(c, p.lvl.as_ptr(), out) }
-    }
-
-    pub fn plan_force(c: &mut Country, p: &BudgetPlan) -> u8 {
-        // SAFETY: as in `plan_vote`.
-        unsafe { ref_sim_budget_plan_force(c, p.lvl.as_ptr()) }
-    }
-
-    /// `bud_amend_line <= 6` (index of the plan).
-    pub fn definitive_reading(c: &mut Country) -> u8 {
-        assert!(c.bud_amend_line <= 6);
-        // SAFETY: `c` is a valid exclusive `Country`, the index is checked above.
-        unsafe { ref_sim_budget_definitive_reading(c) }
-    }
-
-    pub fn set_defense(c: &mut Country, adjust: i8) {
-        // SAFETY: `c` is a valid exclusive `Country`.
-        unsafe { ref_sim_cohab_set_defense(c, adjust) }
-    }
 
     pub fn current_plan(c: &Country) -> BudgetPlan {
         let mut p = BudgetPlan::default();

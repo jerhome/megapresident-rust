@@ -994,7 +994,7 @@ fn decision(calls: &mut Calls, seen: &mut Calls, g: &mut Gen, c: &mut Country, r
                 calls,
                 "sim_cohab_set_defense",
                 (c, r),
-                |c| refc::budget::set_defense(c, adjust),
+                |c| refc::budget::cohab_set_defense(c, adjust),
                 |c| sim_cohab_set_defense(c, adjust),
             );
         }

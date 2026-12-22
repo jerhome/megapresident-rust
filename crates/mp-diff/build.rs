@@ -70,14 +70,6 @@ const RENAMED: &[&[&str]] = &[
         "sim_score_first",
         "sim_score_total",
     ],
-    // budget.c (the actions played by the whole games of tests/sim.rs)
-    &[
-        "sim_budget_due",
-        "sim_budget_plan_vote",
-        "sim_budget_plan_force",
-        "sim_budget_definitive_reading",
-        "sim_cohab_set_defense",
-    ],
     // election.c
     &[
         "cand_orientation",
