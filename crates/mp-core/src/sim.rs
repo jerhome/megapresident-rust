@@ -1,7 +1,12 @@
 //! Translation of `src/sim/sim.c` / `sim.h` (reference tag v4.1), in progress: only the leaf
 //! functions called by the translated modules. Not exported: sim.c still defines the C symbols.
 
+use crate::effects::*;
+use crate::laws::{LAW_DEFS, law_delay_turns};
 use crate::sim_state::*;
+
+/// Relations gained on appointing the unifying PM (sim.c:50).
+const RASSEMBLEUR_INIT: i32 = 5;
 
 pub const SIM_MANDATE_YEARS: u8 = 5;
 
@@ -37,6 +42,12 @@ pub fn sim_mandate_turns(c: &Country) -> u8 {
     (c.turns_per_year as i32 * SIM_MANDATE_YEARS as i32) as u8
 }
 
+/// 1 once the last turn of the mandate is played (sim.c:137-140).
+#[inline(always)]
+pub fn sim_mandate_over(c: &Country) -> u8 {
+    (c.turn >= sim_mandate_turns(c)) as u8
+}
+
 #[inline(always)]
 fn sim_quarter_tick_at(c: &Country, turn: u8) -> u8 {
     if c.turns_per_year <= 4 {
@@ -67,10 +78,54 @@ pub fn sim_step(annual: i32, acc: &mut i16, tpy: i16) -> i16 {
     d as i16
 }
 
+/// Adopts a law: mask, immediate effects, pending queue (sim.c:196-215). The president gets
+/// half of the opinion effects of a government law (`gov != 0`), rounded towards zero. As in C,
+/// `law_id` must be valid and the queue not full (a panic here, undefined in C).
+#[inline(always)]
+pub fn sim_law_adopt(c: &mut Country, law_id: u8, gov: u8) {
+    let law = &LAW_DEFS[law_id as usize];
+    law_mask_set(&mut c.laws_adopted, law_id);
+    let immediate = &law.immediate[..law.n_immediate as usize];
+    if gov != 0 {
+        for e in immediate {
+            let mut v = e.value;
+            if e.key == EFF_POP_TOUS || sim_effect_elec(e.key) < ELEC_COUNT {
+                v = (v as i32 / 2) as i8;
+            }
+            sim_apply_effect(c, e.key, v);
+        }
+    } else {
+        sim_apply_effects(c, immediate);
+    }
+    let turns_left = law_delay_turns(c, law);
+    c.pending[c.n_pending as usize] = PendingLaw {
+        law: law_id,
+        turns_left,
+    };
+    c.n_pending += 1;
+}
+
+/// Appoints a prime minister: 0 if `pm` is unknown or already in office, or during a
+/// cohabitation (sim.c:311-320).
+#[inline(always)]
+pub fn sim_change_pm(c: &mut Country, pm: u8) -> u8 {
+    if pm >= PM_COUNT || pm == c.pm || c.cohab != 0 {
+        return 0;
+    }
+    c.pm = pm;
+    if pm == PM_RASSEMBLEUR {
+        for r in c.relation.iter_mut() {
+            *r = sim_clamp(*r as i32 + RASSEMBLEUR_INIT, 0, RELATION_MAX) as u8;
+        }
+    }
+    1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::institutions::*;
+    use crate::laws::*;
     use crate::rng::Rng;
     use crate::test_util::{Hash, country, full, samples};
 
@@ -118,6 +173,54 @@ mod tests {
             }
             assert_eq!(h.0, want, "wild: {wild}");
         }
+    }
+
+    #[test]
+    fn mandate_over_at_the_last_turn() {
+        let mut c = Country {
+            turns_per_year: 4,
+            turn: 19,
+            ..Country::default()
+        };
+        assert_eq!(sim_mandate_over(&c), 0);
+        c.turn = 20;
+        assert_eq!(sim_mandate_over(&c), 1);
+    }
+
+    #[test]
+    fn adoption_halves_government_opinion() {
+        // LOI_SMIC: popular +4, upper -3 (readable units, x10). Its third immediate effect is
+        // beyond n_immediate = 2 (laws.c:13-15): the young do not move.
+        for (gov, want) in [
+            (0, [540, 500, 470, 500, 500]),
+            (1, [520, 500, 490, 500, 500]),
+        ] {
+            let mut c = Country {
+                opinion: [500; 5],
+                turns_per_year: 4,
+                ..Country::default()
+            };
+            sim_law_adopt(&mut c, LOI_SMIC, gov);
+            assert_eq!(c.opinion, want);
+            assert_eq!(law_is_adopted(&c, LOI_SMIC), 1);
+            assert_eq!(c.n_pending, 1);
+            assert_eq!(law_pending_turns(&c, LOI_SMIC), 2);
+        }
+    }
+
+    #[test]
+    fn change_pm() {
+        let mut c = Country {
+            pm: PM_NONE,
+            relation: [0, 50, 96, 100, 200],
+            ..Country::default()
+        };
+        assert_eq!(sim_change_pm(&mut c, PM_COUNT), 0);
+        assert_eq!(sim_change_pm(&mut c, PM_RASSEMBLEUR), 1);
+        assert_eq!(c.relation, [5, 55, 100, 100, 100]);
+        assert_eq!(sim_change_pm(&mut c, PM_RASSEMBLEUR), 0);
+        c.cohab = 1;
+        assert_eq!(sim_change_pm(&mut c, PM_TECHNOCRATE), 0);
     }
 
     #[test]

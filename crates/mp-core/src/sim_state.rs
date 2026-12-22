@@ -19,6 +19,14 @@ pub fn law_mask_get(m: &LawMask, id: u8) -> u8 {
     }
 }
 
+/// `law_mask_set` (static inline in `sim/sim_state.h`): no effect if `id >= 64`.
+#[inline(always)]
+pub fn law_mask_set(m: &mut LawMask, id: u8) {
+    if id < 64 {
+        m.w[(id >> 5) as usize] |= 1u32 << (id & 31);
+    }
+}
+
 /// An effect (key, value) in the readable units of contract section 3.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -81,6 +89,11 @@ pub const PM_REFORMATEUR: u8 = 2;
 pub const PM_COUNT: u8 = 3;
 pub const PM_NONE: u8 = PM_COUNT;
 pub const PM_OPPOSITION: u8 = PM_COUNT + 1;
+
+// Game status (STATUS_*).
+pub const STATUS_PLAYING: u8 = 0;
+pub const STATUS_DESTITUE: u8 = 1;
+pub const STATUS_COUNT: u8 = 2;
 
 // Seats of the Assemblée nationale and of the Sénat.
 pub const SEATS_TOTAL: u16 = 577;
