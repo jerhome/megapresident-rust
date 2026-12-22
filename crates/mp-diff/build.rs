@@ -1,28 +1,95 @@
-//! Builds the C reference of the translated modules so that it can live next to the Rust code.
+//! Builds the whole C reference core (`src/sim` and `src/content`) so that it can live next to the Rust code.
 //!
-//! The reference tree is `out/ref` (made by `make ref`) or `$MP_REF_DIR`. Every exported symbol of the listed
-//! modules is renamed with a `-D` option (`rng_next` -> `ref_rng_next`) when compiling:
+//! The reference tree is `out/ref` (made by `make ref`) or `$MP_REF_DIR`. The symbols listed in `RENAMED` are
+//! renamed with a `-D` option (`rng_next` -> `ref_rng_next`) in every C file:
 //!
 //! - it needs no tool beyond the C compiler (`objcopy --prefix-symbols` would also rename the references to
-//!   libc and to the modules that are not in the list, and is not on every host);
-//! - the renaming applies to every file of the list, so a translated module that calls another translated
-//!   module reaches the reference version of that module, never the Rust one.
+//!   libc and is not on every host);
+//! - a C function that calls another compared function reaches the reference version of it, never the Rust one
+//!   (mp-core exports no C symbol, and mp-diff does not link mp-ffi).
 //!
-//! To add a module: add its file and its exported symbols (the functions of its header) to `MODULES`, then write
-//! its comparisons in `tests/<module>.rs` (see `tests/rng.rs`).
+//! The bindings of `src/refc.rs` only name `ref_*` symbols, so a comparison cannot be C against C by mistake on
+//! the Rust side: the Rust side is always a path of `mp_core`.
+//!
+//! Adding a module: see the documentation of `src/lib.rs`.
 
 use std::path::{Path, PathBuf};
 
-/// (file under `src/sim/`, exported symbols).
-const MODULES: &[(&str, &[&str])] =
-    &[("rng.c", &["rng_seed", "rng_next", "rng_below", "rng_range"])];
+/// Exported symbols of the compared functions and tables, one line per C file.
+const RENAMED: &[&[&str]] = &[
+    // rng.c
+    &["rng_seed", "rng_next", "rng_below", "rng_range"],
+    // effects.c
+    &[
+        "sim_effect_elec",
+        "sim_effect_scale",
+        "sim_apply_effect",
+        "sim_apply_effects",
+    ],
+    // regions.c
+    &[
+        "region_profiles",
+        "sim_region_popularity",
+        "sim_region_gap_target",
+        "sim_region_init",
+        "sim_region_update",
+    ],
+    // sim.c (leaves)
+    &[
+        "elec_weight",
+        "sim_popularity",
+        "sim_core_opinion",
+        "sim_mandate_turns",
+        "sim_quarter_tick",
+        "sim_year",
+        "sim_step",
+    ],
+    // budget.c (leaves)
+    &[
+        "sim_budget_current_plan",
+        "sim_plan_deficit",
+        "sim_plan_growth",
+        "sim_plan_tension",
+        "sim_plan_opinion",
+    ],
+    // institutions.c (leaves)
+    &[
+        "sim_in_bloc",
+        "sim_bloc_seats",
+        "sim_has_majority",
+        "sim_impeach_votes",
+    ],
+];
 
 const PREFIX: &str = "ref_";
+
+/// The `static inline` functions of `sim_state.h` have no symbol: wrappers give them one. The sizes let the
+/// tests check that the host C layout is the one of the Rust structures.
+const SHIM: &str = r#"#include "sim/sim_state.h"
+#include "sim/regions.h"
+s16 ref_sim_clamp(s32 v, s16 lo, s16 hi) { return sim_clamp(v, lo, hi); }
+s16 ref_sim_abs16(s16 v) { return sim_abs16(v); }
+u8 ref_law_mask_get(const LawMask *m, u8 id) { return law_mask_get(m, id); }
+u32 ref_sizeof_country(void) { return (u32)sizeof(Country); }
+u32 ref_sizeof_region_profile(void) { return (u32)sizeof(RegionProfile); }
+u32 ref_sizeof_effect(void) { return (u32)sizeof(Effect); }
+"#;
+
+fn c_files(dir: &Path) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+    let mut files: Vec<PathBuf> = entries
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "c"))
+        .collect();
+    files.sort();
+    files
+}
 
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     println!("cargo:rerun-if-env-changed=MP_REF_DIR");
     println!("cargo:rerun-if-changed=build.rs");
+    // A relative MP_REF_DIR is relative to the repository root; an absolute one replaces it.
     let ref_dir = match std::env::var("MP_REF_DIR") {
         Ok(d) => manifest.join("../..").join(d),
         Err(_) => manifest.join("../../out/ref"),
@@ -35,6 +102,9 @@ fn main() {
             ref_dir.display()
         );
     }
+    let shim = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("shim.c");
+    std::fs::write(&shim, SHIM).unwrap();
+
     let mut build = cc::Build::new();
     build
         .include(&src)
@@ -43,15 +113,15 @@ fn main() {
         .warnings(true)
         .extra_warnings(true)
         .flag_if_supported("-Wno-unused-parameter");
-    for (_, symbols) in MODULES {
-        for s in *symbols {
-            build.define(s, format!("{PREFIX}{s}").as_str());
+    for s in RENAMED.iter().copied().flatten() {
+        build.define(s, format!("{PREFIX}{s}").as_str());
+    }
+    for dir in ["sim", "content"] {
+        println!("cargo:rerun-if-changed={}", src.join(dir).display());
+        for f in c_files(&src.join(dir)) {
+            build.file(f);
         }
     }
-    for (file, _) in MODULES {
-        let path: PathBuf = Path::new(&src).join("sim").join(file);
-        println!("cargo:rerun-if-changed={}", path.display());
-        build.file(path);
-    }
+    build.file(shim);
     build.compile("mp_reference_c");
 }
