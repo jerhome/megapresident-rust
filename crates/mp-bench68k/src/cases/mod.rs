@@ -8,7 +8,7 @@ use crate::{Bench, COUNTRY_WORDS, Differs, MODULES, State};
 #[cfg(not(target_os = "none"))]
 use mp_ffi as _;
 
-use mp_core::sim_state::{PendingLaw, SIM_MAX_PENDING, STATUS_PLAYING};
+use mp_core::sim_state::{GRP_COUNT, PendingLaw, SIM_MAX_PENDING, STATUS_PLAYING};
 
 /// Both sides of the comparison, called through the C ABI: the reference (`ref_*`) and the export of `mp-ffi`.
 macro_rules! sides {
@@ -21,6 +21,8 @@ macro_rules! sides {
 }
 
 // Alphabetical, here and in `RUNNERS`: modules added in parallel then rarely touch the same lines.
+mod actions;
+mod cohab;
 mod economy;
 mod effects;
 mod events;
@@ -35,6 +37,8 @@ type Outcome = Result<(), Differs>;
 type Runner = fn(&mut Bench) -> Outcome;
 
 const RUNNERS: &[(&str, Runner)] = &[
+    ("actions", actions::run),
+    ("cohab", cohab::run),
     ("economy", economy::run),
     ("effects", effects::run),
     ("events", events::run),
@@ -125,6 +129,10 @@ impl Sweep {
         if c.n_pending as usize > SIM_MAX_PENDING {
             c.n_pending %= SIM_MAX_PENDING as u8 + 1;
         }
+        // It indexes the table of orientations in `cohab`.
+        if c.cohab_group >= GRP_COUNT {
+            c.cohab_group %= GRP_COUNT;
+        }
         s
     }
 
@@ -204,6 +212,13 @@ impl Sweep {
                 turns_left: d.below(4) as u8,
             };
         }
+        c.referendum_done = (d.below(4) == 0) as u8;
+        // One time out of four, the prime minister has already been replaced this year.
+        c.reshuffle_year = if d.below(4) == 0 {
+            (c.turn / c.turns_per_year).wrapping_add(1)
+        } else {
+            d.below(8) as u8
+        };
         s
     }
 }
@@ -218,6 +233,7 @@ fn bound_states() -> [State; 4] {
             c.turns_per_year = 4;
         }
         c.n_pending = c.n_pending.min(SIM_MAX_PENDING as u8);
+        c.cohab_group = c.cohab_group.min(GRP_COUNT - 1);
         s
     })
 }
