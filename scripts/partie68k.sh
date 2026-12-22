@@ -6,6 +6,7 @@
 # Final screen: global checksum of every game, number of turns. Captures retry with longer waits while the
 # backdrop is not green; PARTIE_WAIT (seconds, default 60) is the first wait, PARTIE_TRIES (default 5) the number
 # of attempts, each wait 1.6 times longer than the previous one.
+# PARTIE_BUILD_ONLY=c|all: only builds the C ROM, or both, and stops (cargo xtask pile).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 REF=$(realpath "$1"); LIB=$(realpath "$2"); LIBMD=$3; shift 3
@@ -50,12 +51,14 @@ capture() {
 }
 
 mkdir -p "$OUT"
+if [ "${PARTIE_BUILD_ONLY:-}" = c ]; then stage c; build c; exit 0; fi
 stage c
 stage hybrid "$@"
 cp "$LIB" "$OUT/hybrid/libmpcore.a"
 build c
 build hybrid "$LIBMD"
 echo "partie68k: ROMs construites ($(( $(date +%s) - start )) s)"
+[ -z "${PARTIE_BUILD_ONLY:-}" ] || exit 0
 wc_=$(capture "$OUT/c.bin" "$OUT/c.png") || { echo "partie68k: ROM C : écran final jamais atteint" >&2; exit 1; }
 wh_=$(capture "$OUT/hybrid.bin" "$OUT/hybrid.png") || { echo "partie68k: ROM hybride : écran final jamais atteint" >&2; exit 1; }
 echo "partie68k: écran final atteint (C : ${wc_} s, hybride : ${wh_} s)"
