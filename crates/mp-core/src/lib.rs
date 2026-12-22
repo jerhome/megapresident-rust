@@ -10,6 +10,7 @@ pub mod institutions;
 pub mod parliament;
 pub mod regions;
 pub mod rng;
+pub mod senate;
 pub mod sim;
 pub mod sim_state;
 
