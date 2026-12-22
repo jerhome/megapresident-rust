@@ -208,3 +208,17 @@ fields = [
     { c = "sens_unemp", rust = "sens_unemp", type = "u8", offset = 11, size = 1 },
     { c = "pop_share", rust = "pop_share", type = "u16", offset = 12, size = 2 },
 ]
+
+[[struct]]
+c = "VoteResult"
+rust = "mp_core::parliament::VoteResult"
+header = "sim/parliament.h"
+size = 22
+align = 2
+fields = [
+    { c = "pour", rust = "pour", type = "u8[5]", offset = 0, size = 5 },
+    { c = "score", rust = "score", type = "s16[5]", offset = 6, size = 10 },
+    { c = "votes_pour", rust = "votes_pour", type = "u16", offset = 16, size = 2 },
+    { c = "votes_contre", rust = "votes_contre", type = "u16", offset = 18, size = 2 },
+    { c = "adopted", rust = "adopted", type = "u8", offset = 20, size = 1 },
+]

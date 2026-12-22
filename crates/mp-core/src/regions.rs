@@ -1,5 +1,6 @@
 //! Translation of `src/sim/regions.c` / `regions.h` (reference tag v4.1).
 
+use crate::sim::sim_popularity;
 use crate::sim_state::*;
 
 // Regions, in the order of the C enum (`REG_*`, regions.h; same order as `REGION_*` of src/ui/ui_map.h).
@@ -128,21 +129,6 @@ const REGION_LAWS: [RegionLaw; 38] = [
     (LOI_CARBONE, REG_HAUTS_DE_FRANCE, -6),
     (LOI_CARBONE, REG_BOURGOGNE_FRANCHE_COMTE, -6),
 ];
-
-/// National electorate weights (`elec_weight`, sim/sim.c:109).
-// TODO(sim): `elec_weight` and `sim_popularity` are still defined by sim.c (C). They are
-// copied here, unexported, until `sim` is translated; then this copy goes away.
-const ELEC_WEIGHT: [u8; ELEC_COUNT as usize] = [26, 22, 12, 28, 12];
-
-/// Private copy of `sim_popularity` (sim.c:111-117), identical. Not exported: sim.c still
-/// defines the C symbol.
-fn sim_popularity(c: &Country) -> i16 {
-    let mut p: i32 = 0;
-    for e in 0..ELEC_COUNT as usize {
-        p += ELEC_WEIGHT[e] as i32 * c.opinion[e] as i32;
-    }
-    ((p + 50) / 100) as i16
-}
 
 /// `law_is_adopted` (laws.c:196): inlined, it is `law_mask_get` on `laws_adopted`.
 fn law_is_adopted(c: &Country, id: u8) -> u8 {

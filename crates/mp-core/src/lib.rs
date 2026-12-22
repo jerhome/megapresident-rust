@@ -3,7 +3,15 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod budget;
+pub mod cohab;
 pub mod effects;
+pub mod institutions;
+pub mod parliament;
 pub mod regions;
 pub mod rng;
+pub mod sim;
 pub mod sim_state;
+
+#[cfg(test)]
+mod test_util;
