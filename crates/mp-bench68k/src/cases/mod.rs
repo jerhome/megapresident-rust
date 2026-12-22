@@ -19,17 +19,25 @@ macro_rules! sides {
 }
 
 // Alphabetical, here and in `RUNNERS`: modules added in parallel then rarely touch the same lines.
+mod economy;
 mod effects;
+mod opinion;
+mod parliament;
 mod regions;
 mod rng;
+mod senate;
 
 type Outcome = Result<(), Differs>;
 type Runner = fn(&mut Bench) -> Outcome;
 
 const RUNNERS: &[(&str, Runner)] = &[
+    ("economy", economy::run),
     ("effects", effects::run),
+    ("opinion", opinion::run),
+    ("parliament", parliament::run),
     ("regions", regions::run),
     ("rng", rng::run),
+    ("senate", senate::run),
 ];
 
 /// The runners in the order of [`MODULES`]; a module of `symbols.txt` without one does not compile. Built at compile
@@ -107,6 +115,68 @@ impl Sweep {
         if c.turns_per_year == 0 {
             c.turns_per_year = 1;
         }
+        s
+    }
+
+    /// A value in `0..n`, `n <= 65_536`.
+    fn below(&mut self, n: u32) -> u32 {
+        (self.next() >> 8) % n
+    }
+
+    /// [`Sweep::state`], then for three states out of four every field read by the simulation brought back to the
+    /// values of a game: without it, a wild `grace`, remainder or seat count saturates almost every result.
+    fn game_state(&mut self) -> State {
+        let mut s = self.state();
+        if self.next() & 3 == 0 {
+            return s;
+        }
+        let c = s.country();
+        for v in &mut c.opinion {
+            *v = self.below(1001) as i16;
+        }
+        for v in &mut c.pillars {
+            *v = self.below(1001) as i16;
+        }
+        c.growth = self.below(1601) as i16 - 800;
+        c.unemployment = 200 + self.below(2301) as i16;
+        c.debt = self.below(3001) as i16;
+        c.debt_start = c.debt + 200 - self.below(1000) as i16;
+        c.debt_acc = self.below(241) as i16 - 120;
+        c.grace = self.below(201) as i16;
+        c.grace_pm = self.below(41) as u8;
+        c.acc_growth = self.below(23) as i16 - 11;
+        c.acc_unemp = self.below(23) as i16 - 11;
+        c.acc_tension = self.below(23) as i16 - 11;
+        for v in &mut c.acc_opinion {
+            *v = self.below(23) as i16 - 11;
+        }
+        for v in &mut c.gauges {
+            *v = self.below(101) as u8;
+        }
+        c.turns_per_year = if self.next() & 1 == 0 { 4 } else { 12 };
+        // Half of the turns at the start of a year, where the yearly rules apply.
+        c.turn = if self.next() & 1 == 0 {
+            c.turns_per_year * self.below(6) as u8
+        } else {
+            self.below(61) as u8
+        };
+        c.orientation = self.below(3) as u8;
+        c.player_group = self.below(5) as u8;
+        for v in c.relation.iter_mut().chain(c.relation_base.iter_mut()) {
+            *v = self.below(101) as u8;
+        }
+        for v in &mut c.seats {
+            *v = self.below(231) as u16;
+        }
+        for v in &mut c.senate {
+            *v = self.below(140) as u16;
+        }
+        for v in &mut c.budget_lvl {
+            *v = self.below(5) as i8 - 2;
+        }
+        c.pm = self.below(4) as u8;
+        c.mandate = self.below(2) as u8;
+        c.cohab = self.below(2) as u8;
         s
     }
 }

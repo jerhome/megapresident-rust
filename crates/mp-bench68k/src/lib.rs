@@ -216,6 +216,17 @@ mod rom {
         }
     }
 
+    // The reference is compiled with `-fstack-protector-strong`, like the game, whose src/boot/stack_guard.c is not
+    // part of this ROM: its functions with a local array need these two symbols.
+    #[unsafe(no_mangle)]
+    static __stack_chk_guard: u32 = 0x4D50_5632;
+
+    /// A smashed stack in the reference: the report keeps `RUNNING` and the culprit.
+    #[unsafe(no_mangle)]
+    extern "C" fn __stack_chk_fail() -> ! {
+        loop {}
+    }
+
     unsafe extern "C" {
         fn SYS_setVIntCallback(callback: extern "C" fn());
         fn VDP_setEnable(value: bool);
