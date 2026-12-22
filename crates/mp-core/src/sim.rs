@@ -478,8 +478,8 @@ pub fn sim_tv_available(c: &Country) -> u8 {
     (c.status == STATUS_PLAYING && c.cp >= TV_CP && !tv_used(c)) as u8
 }
 
-/// Television appearance: one draw unless refused (sim.c:293-308). A removed president is
-/// refused with `TV_ERR_CP`.
+/// Television appearance: one draw unless refused (sim.c:293-308). A removed president gets
+/// `TV_ERR_CP`, unless already on television this turn (`TV_ERR_USED`).
 #[inline(always)]
 pub fn sim_tv(c: &mut Country) -> u8 {
     if tv_used(c) {
