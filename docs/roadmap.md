@@ -44,13 +44,16 @@ Le groupe 2 du palier 1 ne commence qu'après le point 3.
 
 ## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
 
-Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
+Ordre fixé par `architecte-rust` d'après le graphe d'appels (`docs/research/plan-groupe-3.md`) :
 
 1. `rng` ✅, `effects` ✅, `regions` ✅ (exacts sur PC et sur 68000)
 2. `opinion`, `economy`, `parliament`, `senate`
-3. `laws`, `events` (données encore générées en C), `actions`
-4. `budget`, `institutions`, `cohab`, `election`
+3. `events` (données encore générées en C) et `laws`, puis `cohab` et `actions`
+4. `institutions`, `election`, `budget`
 5. `sim` (le tour de jeu)
+
+Une fonction dont le module n'est pas encore traduit est écrite en Rust dans son module définitif, comparée au C, mais
+exportée seulement quand ce module est complet.
 
 Chaque module est **traduit** quand ses tests différentiels passent, que son banc 68000 est vert (ADR 0007) et que
 la partie de référence est identique.
