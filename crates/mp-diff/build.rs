@@ -50,6 +50,34 @@ const RENAMED: &[&[&str]] = &[
         "sim_pillar_progress",
         "sim_theme_bonus",
     ],
+    // sim.c (the rest of the module: the game turn)
+    &[
+        "sim_init_ex",
+        "sim_election_due",
+        "sim_game_over",
+        "sim_law_cost",
+        "sim_propose_law",
+        "sim_can_force_law",
+        "sim_force_law",
+        "sim_tv_flop_chance",
+        "sim_tv_available",
+        "sim_tv",
+        "sim_cp_gain",
+        "sim_cp_turns_to_next",
+        "sim_end_turn",
+        "sim_set_theme",
+        "sim_start_second_mandate",
+        "sim_score_first",
+        "sim_score_total",
+    ],
+    // budget.c (the actions played by the whole games of tests/sim.rs)
+    &[
+        "sim_budget_due",
+        "sim_budget_plan_vote",
+        "sim_budget_plan_force",
+        "sim_budget_definitive_reading",
+        "sim_cohab_set_defense",
+    ],
     // election.c
     &[
         "cand_orientation",
@@ -168,6 +196,9 @@ const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/actions.h"
 #include "sim/institutions.h"
 #include "sim/election.h"
+#include "sim/sim.h"
+u32 ref_sizeof_sim_setup(void) { return (u32)sizeof(SimSetup); }
+u32 ref_sizeof_turn_report(void) { return (u32)sizeof(TurnReport); }
 u32 ref_sizeof_election_result(void) { return (u32)sizeof(ElectionResult); }
 void ref_sim_gauge_add(u8 *g, s16 d) { sim_gauge_add(g, d); }
 u32 ref_sizeof_legislative_result(void) { return (u32)sizeof(LegislativeResult); }
