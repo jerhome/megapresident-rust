@@ -222,9 +222,10 @@ unsafe fn write_report(out: *mut TurnReport, v: &TurnReport) {
 }
 
 /// # Safety
-/// `c` points to a valid `Country` not aliased during the call, with `turns_per_year != 0` and
-/// `n_pending <= SIM_MAX_PENDING`. `report` is null or points to a writable `TurnReport` outside
-/// `*c`, possibly uninitialised.
+/// `c` points to a valid `Country` not aliased during the call, with `turns_per_year != 0`,
+/// `n_pending <= SIM_MAX_PENDING`, `orientation < ORIENT_COUNT` and, during a cohabitation,
+/// `cohab_group < GRP_COUNT`. `report` is null or points to a writable `TurnReport` outside `*c`,
+/// possibly uninitialised.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sim_end_turn(c: *mut Country, report: *mut TurnReport) {
     // A local report: no reference to `report`, which may be uninitialised.
@@ -256,8 +257,8 @@ pub unsafe extern "C" fn sim_theme_bonus(c: *const Country, theme: u8, electorat
 
 /// # Safety
 /// `c` points to a valid `Country` not aliased during the call, with `n_pending <=
-/// SIM_MAX_PENDING` and `player_group < GRP_COUNT`. `out` is null or points to a writable
-/// `LegislativeResult` outside `*c`, possibly uninitialised.
+/// SIM_MAX_PENDING`. `out` is null or points to a writable `LegislativeResult` outside `*c`,
+/// possibly uninitialised.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sim_start_second_mandate(c: *mut Country, out: *mut LegislativeResult) {
     // A local result: no reference to `out`, which may be uninitialised.

@@ -47,9 +47,8 @@ pub unsafe extern "C" fn sim_has_majority(c: *const Country) -> u8 {
 }
 
 /// # Safety
-/// `c` points to a valid `Country` not aliased during the call, with `player_group < GRP_COUNT`
-/// if a cohabitation may start. `out` is null or points to a writable `LegislativeResult` outside
-/// `*c`, possibly uninitialised.
+/// `c` points to a valid `Country` not aliased during the call. `out` is null or points to a
+/// writable `LegislativeResult` outside `*c`, possibly uninitialised.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sim_legislatives(c: *mut Country, out: *mut LegislativeResult) {
     // A local result: no reference to `out`, which may be uninitialised.
