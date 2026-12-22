@@ -22,6 +22,7 @@ macro_rules! sides {
 
 // Alphabetical, here and in `RUNNERS`: modules added in parallel then rarely touch the same lines.
 mod actions;
+mod budget;
 mod cohab;
 mod economy;
 mod effects;
@@ -40,6 +41,7 @@ type Runner = fn(&mut Bench) -> Outcome;
 
 const RUNNERS: &[(&str, Runner)] = &[
     ("actions", actions::run),
+    ("budget", budget::run),
     ("cohab", cohab::run),
     ("economy", economy::run),
     ("effects", effects::run),
