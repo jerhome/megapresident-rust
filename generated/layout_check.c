@@ -124,7 +124,7 @@ MP_FIELD(TurnReport, senate_renewed, 28, 1);
 MP_FIELD(TurnReport, senate_before, 30, 10);
 MP_FIELD(TurnReport, senate_amend, 40, 1);
 
-/* ElectionResult (sim/election.h), C only */
+/* ElectionResult (sim/election.h), Rust mp_core::election::ElectionResult */
 MP_STRUCT(ElectionResult, 24, 2);
 MP_FIELD(ElectionResult, cand, 0, 5);
 MP_FIELD(ElectionResult, round1, 6, 10);
@@ -132,7 +132,7 @@ MP_FIELD(ElectionResult, finalist, 16, 2);
 MP_FIELD(ElectionResult, round2, 18, 4);
 MP_FIELD(ElectionResult, elected, 22, 1);
 
-/* LegislativeResult (sim/institutions.h), C only */
+/* LegislativeResult (sim/institutions.h), Rust mp_core::institutions::LegislativeResult */
 MP_STRUCT(LegislativeResult, 28, 2);
 MP_FIELD(LegislativeResult, seats_before, 0, 10);
 MP_FIELD(LegislativeResult, seats_after, 10, 10);

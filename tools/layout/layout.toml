@@ -148,7 +148,7 @@ fields = [
 
 [[struct]]
 c = "ElectionResult"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::election::ElectionResult"
 header = "sim/election.h"
 size = 24
 align = 2
@@ -162,7 +162,7 @@ fields = [
 
 [[struct]]
 c = "LegislativeResult"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::institutions::LegislativeResult"
 header = "sim/institutions.h"
 size = 28
 align = 2
