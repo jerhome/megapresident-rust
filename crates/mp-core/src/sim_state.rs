@@ -104,6 +104,16 @@ pub const STATUS_PLAYING: u8 = 0;
 pub const STATUS_DESTITUE: u8 = 1;
 pub const STATUS_COUNT: u8 = 2;
 
+// Impeachment procedure (IMPEACH_*).
+pub const IMPEACH_NONE: u8 = 0;
+pub const IMPEACH_DEFENSE: u8 = 1;
+
+// Defences during the procedure (DEFENSE_*, bits of `Country::impeach_def`).
+pub const DEFENSE_TV: u8 = 0;
+pub const DEFENSE_SACRIFICE: u8 = 1;
+pub const DEFENSE_NEGOCIER: u8 = 2;
+pub const DEFENSE_COUNT: u8 = 3;
+
 // Seats of the Assemblée nationale and of the Sénat.
 pub const SEATS_TOTAL: u16 = 577;
 pub const SEATS_MAJORITY: u16 = 289;

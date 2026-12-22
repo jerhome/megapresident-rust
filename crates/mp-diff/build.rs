@@ -97,12 +97,22 @@ const RENAMED: &[&[&str]] = &[
         "sim_plan_tension",
         "sim_plan_opinion",
     ],
-    // institutions.c (leaves)
+    // institutions.c
     &[
         "sim_in_bloc",
         "sim_bloc_seats",
         "sim_has_majority",
         "sim_impeach_votes",
+        "sim_legislatives",
+        "sim_can_dissolve",
+        "sim_dissolve",
+        "sim_opposition_seats",
+        "sim_censure_threat",
+        "sim_censure_votes",
+        "sim_impeach_pending",
+        "sim_defense_available",
+        "sim_defend",
+        "inst_end_turn_quarter",
     ],
     // opinion.c
     &["sim_opinion_target", "sim_opinion_update"],
@@ -144,6 +154,8 @@ const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/events.h"
 #include "sim/laws.h"
 #include "sim/actions.h"
+#include "sim/institutions.h"
+u32 ref_sizeof_legislative_result(void) { return (u32)sizeof(LegislativeResult); }
 u32 ref_sizeof_ref_result(void) { return (u32)sizeof(RefResult); }
 u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
 u32 ref_evt_count(void) { return (u32)EVT_COUNT; }

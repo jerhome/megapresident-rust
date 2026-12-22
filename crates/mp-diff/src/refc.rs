@@ -6,6 +6,7 @@
 use mp_core::actions::RefResult;
 use mp_core::budget::BudgetPlan;
 use mp_core::events::{EVT_COUNT, EventDef, EventDefs};
+use mp_core::institutions::LegislativeResult;
 use mp_core::laws::{LOI_COUNT, LawDef};
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
@@ -50,6 +51,25 @@ unsafe extern "C" {
     fn ref_sim_bloc_seats(c: *const Country) -> u16;
     fn ref_sim_has_majority(c: *const Country) -> u8;
     fn ref_sim_impeach_votes(c: *const Country) -> u16;
+    fn ref_sim_legislatives(c: *mut Country, out: *mut LegislativeResult);
+    fn ref_sim_can_dissolve(c: *const Country) -> u8;
+    fn ref_sim_dissolve(c: *mut Country, out: *mut LegislativeResult) -> u8;
+    fn ref_sim_opposition_seats(c: *const Country) -> u16;
+    fn ref_sim_censure_threat(c: *const Country) -> u8;
+    fn ref_sim_censure_votes(c: *const Country) -> u16;
+    fn ref_sim_impeach_pending(c: *const Country) -> u8;
+    fn ref_sim_defense_available(c: *const Country, d: u8) -> u8;
+    fn ref_sim_defend(c: *mut Country, d: u8, group: u8) -> u8;
+    fn ref_inst_end_turn_quarter(
+        c: *mut Country,
+        censure: *mut u8,
+        censure_votes: *mut u16,
+        new_pm: *mut u8,
+        impeach: *mut u8,
+        impeach_votes: *mut u16,
+        impeach_senate_votes: *mut u16,
+    );
+    fn ref_sizeof_legislative_result() -> u32;
 
     fn ref_sim_opinion_target(c: *const Country, e: u8) -> i16;
     fn ref_sim_opinion_update(c: *mut Country);
@@ -586,6 +606,86 @@ pub mod institutions {
     pub fn impeach_votes(c: &Country) -> u16 {
         // SAFETY: as in `in_bloc`.
         unsafe { ref_sim_impeach_votes(c) }
+    }
+
+    /// `sizeof(LegislativeResult)` in the host C build.
+    pub fn result_size() -> u32 {
+        // SAFETY: no argument, no side effect.
+        unsafe { ref_sizeof_legislative_result() }
+    }
+
+    pub fn legislatives(c: &mut Country, out: Option<&mut LegislativeResult>) {
+        let out = out.map_or(core::ptr::null_mut(), core::ptr::from_mut);
+        // SAFETY: `c` is exclusive; `out` is NULL or a valid `#[repr(C)]` `LegislativeResult`, both accepted
+        // by the C; every weight is at least 5, so no division by 0.
+        unsafe { ref_sim_legislatives(c, out) }
+    }
+
+    pub fn can_dissolve(c: &Country) -> u8 {
+        // SAFETY: as in `in_bloc`.
+        unsafe { ref_sim_can_dissolve(c) }
+    }
+
+    pub fn dissolve(c: &mut Country, out: Option<&mut LegislativeResult>) -> u8 {
+        let out = out.map_or(core::ptr::null_mut(), core::ptr::from_mut);
+        // SAFETY: as in `legislatives`.
+        unsafe { ref_sim_dissolve(c, out) }
+    }
+
+    pub fn opposition_seats(c: &Country) -> u16 {
+        // SAFETY: as in `in_bloc`.
+        unsafe { ref_sim_opposition_seats(c) }
+    }
+
+    pub fn censure_threat(c: &Country) -> u8 {
+        // SAFETY: as in `in_bloc`.
+        unsafe { ref_sim_censure_threat(c) }
+    }
+
+    pub fn censure_votes(c: &Country) -> u16 {
+        // SAFETY: as in `in_bloc`.
+        unsafe { ref_sim_censure_votes(c) }
+    }
+
+    pub fn impeach_pending(c: &Country) -> u8 {
+        // SAFETY: as in `in_bloc`.
+        unsafe { ref_sim_impeach_pending(c) }
+    }
+
+    pub fn defense_available(c: &Country, d: u8) -> u8 {
+        // SAFETY: `c` is a valid `Country`; the C checks `d` before the shift.
+        unsafe { ref_sim_defense_available(c, d) }
+    }
+
+    pub fn defend(c: &mut Country, d: u8, group: u8) -> u8 {
+        // SAFETY: `c` is exclusive; the C checks `d` and `group`.
+        unsafe { ref_sim_defend(c, d, group) }
+    }
+
+    /// The six outputs of `inst_end_turn_quarter`, preset by the caller.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct EndTurn {
+        pub censure: u8,
+        pub censure_votes: u16,
+        pub new_pm: u8,
+        pub impeach: u8,
+        pub impeach_votes: u16,
+        pub impeach_senate_votes: u16,
+    }
+
+    pub fn end_turn_quarter(c: &mut Country, out: &mut EndTurn) {
+        // SAFETY: `c` is exclusive; six distinct valid pointers to the fields of `out`.
+        unsafe {
+            ref_inst_end_turn_quarter(
+                c,
+                &mut out.censure,
+                &mut out.censure_votes,
+                &mut out.new_pm,
+                &mut out.impeach,
+                &mut out.impeach_votes,
+                &mut out.impeach_senate_votes,
+            )
+        }
     }
 }
 
