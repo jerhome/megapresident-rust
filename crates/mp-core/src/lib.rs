@@ -5,8 +5,10 @@
 
 pub mod budget;
 pub mod cohab;
+pub mod economy;
 pub mod effects;
 pub mod institutions;
+pub mod opinion;
 pub mod parliament;
 pub mod regions;
 pub mod rng;
