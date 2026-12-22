@@ -7,6 +7,7 @@
 #include "sim/election.h"
 #include "sim/events.h"
 #include "sim/institutions.h"
+#include "sim/laws.h"
 #include "sim/parliament.h"
 #include "sim/regions.h"
 #include "sim/rng.h"
@@ -187,3 +188,15 @@ MP_FIELD(EventDef, weight, 1, 1);
 MP_FIELD(EventDef, cond, 2, 4);
 MP_FIELD(EventDef, n_choices, 6, 1);
 MP_FIELD(EventDef, choices, 7, 39);
+
+/* LawDef (sim/laws.h), Rust mp_core::laws::LawDef */
+MP_STRUCT(LawDef, 27, 1);
+MP_FIELD(LawDef, id, 0, 1);
+MP_FIELD(LawDef, cost, 1, 1);
+MP_FIELD(LawDef, delay_q, 2, 1);
+MP_FIELD(LawDef, orientation, 3, 1);
+MP_FIELD(LawDef, n_effects, 4, 1);
+MP_FIELD(LawDef, n_immediate, 5, 1);
+MP_FIELD(LawDef, effects, 6, 12);
+MP_FIELD(LawDef, immediate, 18, 8);
+MP_FIELD(LawDef, sovereign, 26, 1);

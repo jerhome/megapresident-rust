@@ -259,3 +259,21 @@ fields = [
     { c = "n_choices", rust = "n_choices", type = "u8", offset = 6, size = 1 },
     { c = "choices", rust = "choices", type = "EventChoice[3]", offset = 7, size = 39 },
 ]
+
+[[struct]]
+c = "LawDef"
+rust = "mp_core::laws::LawDef"
+header = "sim/laws.h"
+size = 27
+align = 1
+fields = [
+    { c = "id", rust = "id", type = "u8", offset = 0, size = 1 },
+    { c = "cost", rust = "cost", type = "u8", offset = 1, size = 1 },
+    { c = "delay_q", rust = "delay_q", type = "u8", offset = 2, size = 1 },
+    { c = "orientation", rust = "orientation", type = "s8", offset = 3, size = 1 },
+    { c = "n_effects", rust = "n_effects", type = "u8", offset = 4, size = 1 },
+    { c = "n_immediate", rust = "n_immediate", type = "u8", offset = 5, size = 1 },
+    { c = "effects", rust = "effects", type = "Effect[6]", offset = 6, size = 12 },
+    { c = "immediate", rust = "immediate", type = "Effect[4]", offset = 18, size = 8 },
+    { c = "sovereign", rust = "sovereign", type = "u8", offset = 26, size = 1 },
+]
