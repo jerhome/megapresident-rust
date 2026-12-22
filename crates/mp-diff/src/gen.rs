@@ -3,6 +3,7 @@
 
 use std::array::from_fn;
 
+use mp_core::events::EVT_COUNT;
 use mp_core::rng::Rng;
 use mp_core::sim_state::{Country, LawMask, PendingLaw};
 
@@ -256,7 +257,7 @@ impl Gen {
             growth: -800, 800; unemployment: 200, 2500; debt: 0, 3000; unemployment_start: 200, 2500;
             debt_start: 0, 3000; debt_acc: -99, 99; grace: 0, 100; acc_growth: -59, 59;
             acc_unemp: -59, 59; acc_tension: -59, 59; cp: 0, 15; orientation: 0, 2; player_group: 0, 4;
-            last_event: 0, 32; n_pending: 0, 8; pm: 0, 4; difficulty: 0, 2; mandate: 0, 1; theme: 0, 5;
+            last_event: 0, i32::from(EVT_COUNT); n_pending: 0, 8; pm: 0, 4; difficulty: 0, 2; mandate: 0, 1; theme: 0, 5;
             budget: 0, 3; budget_done: 0, 1; art49_year: 0, 5; tv_turn: 0, 61; tv_fatigue: 0, 10;
             dissolve_turn: 0, 61; impeach: 0, 1; impeach_def: 0, 7; impeach_cool: 0, 4; status: 0, 1;
             censures: 0, 5; score_first: 0, 1000; cohab: 0, 1; cohab_group: 0, 4; pm_prev: 0, 4;

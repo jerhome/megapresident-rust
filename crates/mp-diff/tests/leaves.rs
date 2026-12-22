@@ -1,16 +1,20 @@
 //! Differential tests of the common leaf functions already translated in `mp_core::{sim, budget, institutions,
-//! sim_state}` (no export yet): C reference against Rust.
+//! cohab, sim_state}` (no export yet): C reference against Rust.
 //!
 //! Domain where the C is defined:
 //! - `sim_year`: `turns_per_year != 0`;
+//! - `sim_law_adopt`: `law_id < 40`, `n_pending < 8`;
 //! - `sim_step`: `tpy != 0`, `acc + annual` fits in `i32`, not `i32::MIN` with `tpy == -1`;
 //! - everything else: every value (`sim_abs16(i16::MIN)` is an implementation-defined conversion, which wraps
 //!   with GCC and Clang; the seat sums wrap in `u16`).
 
 use mp_core::budget::*;
+use mp_core::cohab::sim_law_sovereign;
 use mp_core::institutions::*;
+use mp_core::laws::LOI_COUNT;
 use mp_core::sim::*;
 use mp_core::sim_state::*;
+use mp_diff::country::compare_country;
 use mp_diff::r#gen::{Gen, bounds};
 use mp_diff::{Calls, check, compare, refc};
 
@@ -287,6 +291,194 @@ fn institutions() {
     calls.require(
         "institutions",
         &["sim_in_bloc", "sim_has_majority", "sim_impeach_votes"],
+        200_000,
+        1_000_000,
+    );
+}
+
+fn mask_set(calls: &mut Calls, m: LawMask, id: u8) {
+    let (mut c, mut rust) = (m, m);
+    refc::sim::law_mask_set(&mut c, id);
+    law_mask_set(&mut rust, id);
+    let input = || format!("mask={:x?}, id={id}", m.w);
+    calls.tick("law_mask_set");
+    check(compare(
+        "sim_state",
+        "law_mask_set",
+        input,
+        "w",
+        c.w,
+        rust.w,
+    ));
+}
+
+fn adopt(calls: &mut Calls, start: &Country, id: u8, gov: u8) {
+    let (mut c, mut rust) = (*start, *start);
+    refc::sim::law_adopt(&mut c, id, gov);
+    sim_law_adopt(&mut rust, id, gov);
+    let input = || format!("id={id}, gov={gov}, before={start:?}");
+    calls.tick("sim_law_adopt");
+    check(compare_country("sim", "sim_law_adopt", &input, &c, &rust));
+}
+
+/// Returns the result, common to both sides.
+fn change_pm(calls: &mut Calls, start: &Country, pm: u8) -> u8 {
+    let (mut c, mut rust) = (*start, *start);
+    let a = refc::sim::change_pm(&mut c, pm);
+    let b = sim_change_pm(&mut rust, pm);
+    let input = || format!("pm={pm}, before={start:?}");
+    calls.tick("sim_change_pm");
+    check(compare("sim", "sim_change_pm", input, "return", a, b));
+    check(compare_country("sim", "sim_change_pm", &input, &c, &rust));
+    a
+}
+
+/// Feuilles of the group 3 of the plan: `law_mask_set`, `sim_law_sovereign`, `sim_law_adopt`,
+/// `sim_mandate_over`, `sim_change_pm`.
+#[test]
+fn law_and_mandate_leaves() {
+    let mut calls = Calls::default();
+    // Every outcome of each function, required at the end.
+    let mut seen = Calls::default();
+    let mut g = Gen::new(9);
+
+    for id in 0..=u8::MAX {
+        let (a, b) = (refc::sim::law_sovereign(id), sim_law_sovereign(id));
+        seen.tick(if a == 0 { "not sovereign" } else { "sovereign" });
+        let input = || format!("id={id}");
+        same(&mut calls, "cohab", "sim_law_sovereign", input, a, b);
+    }
+    for k in 0..1_200u32 {
+        let m = match k {
+            0 => LawMask { w: [0; 2] },
+            1 => LawMask { w: [u32::MAX; 2] },
+            _ => LawMask {
+                w: [g.any_u32(), g.any_u32()],
+            },
+        };
+        for id in 0..=u8::MAX {
+            mask_set(&mut calls, m, id);
+        }
+    }
+
+    // Every (turns_per_year, turn), then random states.
+    let mandate_over = |calls: &mut Calls, seen: &mut Calls, c: &Country| {
+        let (a, b) = (refc::sim::mandate_over(c), sim_mandate_over(c));
+        seen.tick(if a == 0 {
+            "mandate running"
+        } else {
+            "mandate over"
+        });
+        let input = || format!("turns_per_year={}, turn={}", c.turns_per_year, c.turn);
+        same(calls, "sim", "sim_mandate_over", input, a, b);
+    };
+    let mut c = g.realistic();
+    for tpy in 0..=u8::MAX {
+        for turn in 0..=u8::MAX {
+            (c.turns_per_year, c.turn) = (tpy, turn);
+            mandate_over(&mut calls, &mut seen, &c);
+        }
+    }
+    for c in bounds() {
+        mandate_over(&mut calls, &mut seen, &c);
+    }
+    for _ in 0..200_000 {
+        let c = g.country();
+        mandate_over(&mut calls, &mut seen, &c);
+    }
+
+    let outcome = |seen: &mut Calls, c: &Country, pm: u8, r: u8| {
+        seen.tick(match r {
+            0 if pm >= PM_COUNT => "pm unknown",
+            0 if pm == c.pm => "pm already in office",
+            0 => "pm refused by cohabitation",
+            _ if pm == PM_RASSEMBLEUR => "pm unifying",
+            _ => "pm appointed",
+        });
+    };
+    // Every (current, new) prime minister, with and without cohabitation.
+    let base = g.realistic();
+    for current in 0..=u8::MAX {
+        for pm in 0..=u8::MAX {
+            let mut c = base;
+            (c.pm, c.cohab) = (current, u8::from((current ^ pm) % 7 == 0));
+            let r = change_pm(&mut calls, &c, pm);
+            outcome(&mut seen, &c, pm, r);
+        }
+    }
+    // Every relation value around the clamp.
+    for relation in 0..=u8::MAX {
+        let mut c = base;
+        (c.pm, c.cohab, c.relation) = (PM_NONE, 0, [relation; 5]);
+        change_pm(&mut calls, &c, PM_RASSEMBLEUR);
+    }
+    for _ in 0..200_000 {
+        let c = g.country();
+        let pm = if g.below(2) == 0 {
+            g.below(5) as u8
+        } else {
+            g.any_u8()
+        };
+        let r = change_pm(&mut calls, &c, pm);
+        outcome(&mut seen, &c, pm, r);
+    }
+
+    let adopt_domain = |g: &mut Gen, mut c: Country| {
+        c.n_pending %= SIM_MAX_PENDING as u8;
+        if g.below(8) == 0 {
+            c.n_pending = SIM_MAX_PENDING as u8 - 1;
+        }
+        c
+    };
+    let mut states: Vec<Country> = bounds().to_vec();
+    states.extend((0..300).map(|_| g.country()));
+    for s in states {
+        let s = adopt_domain(&mut g, s);
+        for id in 0..LOI_COUNT {
+            for gov in [0, 1, 2, u8::MAX] {
+                adopt(&mut calls, &s, id, gov);
+            }
+        }
+    }
+    for k in 0..250_000u32 {
+        let s = g.country();
+        let s = adopt_domain(&mut g, s);
+        let id = (k % u32::from(LOI_COUNT)) as u8;
+        let gov = if g.below(2) == 0 { 0 } else { g.any_u8() };
+        seen.tick(if gov == 0 {
+            "president law"
+        } else {
+            "government law"
+        });
+        adopt(&mut calls, &s, id, gov);
+    }
+
+    seen.require(
+        "leaf outcomes",
+        &[
+            "sovereign",
+            "not sovereign",
+            "mandate running",
+            "mandate over",
+            "pm unknown",
+            "pm already in office",
+            "pm refused by cohabitation",
+            "pm unifying",
+            "pm appointed",
+            "president law",
+            "government law",
+        ],
+        1,
+        0,
+    );
+    calls.require(
+        "law and mandate leaves",
+        &[
+            "law_mask_set",
+            "sim_law_adopt",
+            "sim_mandate_over",
+            "sim_change_pm",
+        ],
         200_000,
         1_000_000,
     );
