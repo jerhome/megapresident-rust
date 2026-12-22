@@ -28,8 +28,8 @@ Socle terminé (étape 2), palier 1 en cours (étape 3), essai « Rust → SGDK 
   pour cette cible (ADR 0003). Les sauvegardes SRAM existantes restent lisibles.
 - **Matériel du 68000** : entiers et point fixe uniquement, pas de tas (`core` sans `alloc`), RAM statique ≤ 32 Ko,
   ROM ≤ 2 Mo, données constantes en ROM.
-- **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans le banc de test
-  `mp-diff` (jamais lié à la ROM) ; un commentaire `// SAFETY:` par bloc.
+- **`unsafe`** : seulement dans les crates de frontière (`mp-ffi`, `sgdk-sys`) et, par exception, dans les bancs de
+  test `mp-diff` et `mp-bench68k` (jamais liés à la ROM du jeu) ; un commentaire `// SAFETY:` par bloc.
 - **mega-president** : lecture seule depuis ce repo. Un besoin de changement côté C est décrit à l'utilisateur.
 - **Homogénéité** (objectif de l'utilisateur, 2026-11-22) : le maximum en Rust, le minimum de Python et de C, y
   compris pour l'outillage (outils, générateurs, scripts, pilotes de test). Tout nouvel outil s'écrit en Rust
@@ -97,8 +97,12 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
   traces identiques exigées. Dans `check`.
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
-- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k` doit échouer.
-- `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert.**
+- `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
+  `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
+  sans écran. Ajouter un module : `symbols.txt`, `NAMES` et `MODULES` (`report.rs`), `abi.rs`, `cases.rs`.
+- Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k|banc68k` doit échouer.
+- `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert**, et
+  `make banc68k` vert pour un module du cœur (ADR 0007).
 
 Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `src/sim/<nom>.c`). Une structure
 partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.

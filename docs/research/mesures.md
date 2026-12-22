@@ -94,3 +94,50 @@ scanner y échoue.
   Il faut ~150 s de BlastEm (le banc a besoin de plus de 45 s ; 12 s ne suffisent pas).
 - `make check` vert avec `LLC=/workspace/other/llvm-m68k/bin/llc`.
 - `make partie68k` : écrans finaux atteints (96 s dans chaque ROM), **0 pixel de différence**, 325 s au total.
+
+## Banc 68000 : essai à blanc sans le `llc` épinglé (2026-12-21, ticket #2)
+
+Faite sur un Mac (Docker Desktop, image SGDK épinglée, BlastEm 0.6.2 Linux dans un conteneur), avec le `llc` de la
+nightly, donc avec le bug #152816. But : éprouver la ROM et le pilote, pas les modules.
+
+- Liaison SGDK correcte (référence C renommée, banc, `libmpcore.a`), symboles attendus présents, ROM de 128 Kio.
+- BlastEm `-D -b` sans écran : points d'arrêt, écriture du masque et lecture du rapport en RAM fonctionnent.
+- Verdicts **sans valeur** : rouge dès les premiers cas, sans octet différent. Le scanner trouve 21 motifs CCR dans le
+  banc lui-même (dont ses comparaisons) et 7 dans `mp-ffi`. Aucune combinaison essayée de `opt` (`O1` à `O3`) et de `llc`
+  (`-O0` à `-O2`) n'en est exempte (8 au mieux) : le banc exige le `llc` épinglé.
+- Durée par module avec un banc exact : non mesurée.
+
+## Banc 68000 avec le `llc` épinglé (2026-12-21, ticket #2)
+
+Même Mac, `llc` épinglé (`a3d24e4a4eb6`) lancé dans Docker ; scanner propre sur le banc et sur `mp-ffi`.
+
+| Essai | Résultat |
+|---|---|
+| `rng` | vert, 40 301 cas, 45,2 s |
+| `effects` | vert, 41 372 cas, 51,6 s |
+| `regions` | **pas de verdict** : délai de 150 s dépassé au cas 3 335 de `sim_region_init`, aucun écart jusque-là |
+| Contre-épreuve : `regions.c` modifié (inertie) | rouge, `sim_region_update`, en 1,0 s |
+| Contre-épreuve : `libmpcore.a` de rustc seul, `effects` | rouge, saut à une adresse invalide (BlastEm s'arrête), en 1,2 s |
+
+La durée visée (30 s par module) n'est pas tenue sur cette machine : à réduire, `regions` d'abord (13 cibles d'écart
+recalculées par cas).
+
+## Banc 68000 accéléré (2026-12-22, ticket #2)
+
+Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
+
+| Module | Avant | Lecture toutes les 64 images | et horloge 68000 ×7, deux modules à la fois |
+|---|---|---|---|
+| `rng` (40 301 cas) | 45,2 s | 8,6 s | 2,3 s |
+| `effects` (41 372 cas) | 51,6 s | 15,5 s | 2,8 s |
+| `regions` (40 157 cas) | délai dépassé | 73,3 s, vert | 14,4 s, vert |
+
+- Cause principale : le pilote arrêtait l'émulateur à chaque image (4 échanges GDB, plus de 6 ms) pour environ 2 ms
+  d'émulation.
+- Des émulateurs orphelins (conteneurs Docker survivant à leur client) doublent ou triplent ces durées : vérifier
+  qu'il n'en reste pas avant de mesurer.
+- Sur OVH (Linux, sans Docker autour de BlastEm, autres vérifications en parallèle) : 2,2 s, 2,4 s et 23,8 s.
+- Contre-épreuves rejouées avec ce pilote : `regions.c` modifié, rouge en 2,2 s ; bibliothèque de rustc seul, `effects`
+  rouge en 1,0 s.
+- Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
+  tout avec `make -j3`.

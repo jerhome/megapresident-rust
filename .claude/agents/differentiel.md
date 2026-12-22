@@ -20,6 +20,9 @@ Le crate de tests différentiels, `tests/`, les parties de référence et leurs 
 3. Rejouer les tests C de mega-president contre la bibliothèque hybride.
 4. Rejouer la partie de référence dans BlastEm avec la ROM hybride et comparer l'état en RAM à celui de la ROM C.
 
+**Banc 68000** (ADR 0007) : pour un module du cœur, ajouter ses cas à `crates/mp-bench68k` et lancer `make banc68k`.
+Pas de `VERDICT : OK` sans un banc vert pour ce module ; un délai dépassé n'est pas un vert.
+
 ## Rapport
 
 Commandes lancées, nombre de cas, écarts. Dernière ligne : `VERDICT : OK` ou `VERDICT : À CORRIGER`.

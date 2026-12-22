@@ -10,6 +10,7 @@
 #   make diff         per-module differential bench on the PC (mp-diff, reference C built with cc)
 #   make partie       reference game on the PC: 100 % C core vs hybrid, traces must be identical
 #   make partie68k    same game in two SGDK ROMs (C, hybrid) in BlastEm, final screens compared (slow, not in check)
+#   make banc68k      per-module bench on the emulated 68000 (C reference vs out/libmpcore.a, not in check)
 #   make check        test + test-hybrid + layout-check + core68k + rom      make clean
 
 SHELL := bash
@@ -43,7 +44,7 @@ HOST_LIB  := target/release/libmp_ffi.a
 LIBMD     := /src/libmpcore.a /sgdk/lib/libmd.a
 SIM_FILES := $(foreach m,$(TRANSLATED),src/sim/$(m).c)
 
-.PHONY: diff partie partie68k ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
+.PHONY: diff partie partie68k banc68k ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
 
 ref:
 	@want=$$(git -C $(REF_REPO) rev-parse '$(REF_TAG)^{commit}'); \
@@ -110,6 +111,10 @@ partie: ref
 
 partie68k: ref core68k
 	scripts/partie68k.sh $(REF_DIR) out/libmpcore.a '$(LIBMD)' $(TRANSLATED)
+
+# Counter-proof on another library (e.g. rustc alone): LLC=<llc> cargo xtask banc68k --lib LIB.a effects
+banc68k: ref core68k
+	LLC='$(LLC)' REF_DIR='$(REF_DIR)' cargo xtask banc68k $(TRANSLATED)
 
 check: test test-hybrid layout-check core68k rom partie
 

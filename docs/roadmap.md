@@ -30,15 +30,15 @@ Reprend aussi les points ouverts de l'essai (écart de la démo 5, mesure de vit
 Workspace Cargo (crates du cœur, de la frontière et des tests différentiels), outil de table de disposition
 (ADR 0003), banc de tests différentiels (ADR 0004), intégration au Makefile, partie de référence dans l'émulateur.
 
-## Étape 3 bis — Déblocage 68000 (en cours, avant le groupe 2 du palier 1)
+## Étape 3 bis — Déblocage 68000 ✅ (terminée le 2026-12-22)
 
 `effects` est exact sur PC mais faux sur 68000 : bug LLVM #152816 (motif CCR), corrigé en amont mais absent de la
 nightly. Décision : ADR 0007 ; plan et critères : `docs/research/plan-essai-llc.md`.
 
-1. `llc` de LLVM main épinglé, construit sur OVH (en cours).
+1. `llc` de LLVM main épinglé, construit sur OVH ✅.
 2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust.
 3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7).
-4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ; `socle` poussé ensuite.
+4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ✅ (moins de 30 s par module).
 
 Le groupe 2 du palier 1 ne commence qu'après le point 3.
 
@@ -46,7 +46,7 @@ Le groupe 2 du palier 1 ne commence qu'après le point 3.
 
 Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
 
-1. `rng` ✅, `effects`, `regions` (exacts sur PC, en attente du déblocage 68000)
+1. `rng` ✅, `effects` ✅, `regions` ✅ (exacts sur PC et sur 68000)
 2. `opinion`, `economy`, `parliament`, `senate`
 3. `laws`, `events` (données encore générées en C), `actions`
 4. `budget`, `institutions`, `cohab`, `election`

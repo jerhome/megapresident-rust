@@ -1,0 +1,24 @@
+[package]
+name = "mp-bench68k"
+description = "Differential bench run on the 68000: C reference (ref_*) against the mp-ffi exports. Never linked into the game ROM."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+# On the 68000 the exports come from out/libmpcore.a, the very object of the ROM (ADR 0007).
+[target.'cfg(not(target_os = "none"))'.dependencies]
+mp-ffi.workspace = true
+
+[dependencies]
+mp-core.workspace = true
+
+[build-dependencies]
+cc.workspace = true
+
+[lints]
+workspace = true
