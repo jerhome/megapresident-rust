@@ -136,6 +136,13 @@ pub const CP_MAX: i16 = 15;
 
 pub const REG_COUNT: usize = 13;
 pub const SIM_MAX_PENDING: usize = 8;
+// Budget presets (BUDGET_*, `sim/ids_v1.h`); BUDGET_PERSO: custom plan (`Country::budget`).
+pub const BUDGET_RIGUEUR: u8 = 0;
+pub const BUDGET_EQUILIBRE: u8 = 1;
+pub const BUDGET_RELANCE: u8 = 2;
+pub const BUDGET_COUNT: u8 = 3;
+pub const BUDGET_PERSO: u8 = BUDGET_COUNT;
+
 // Budget lines (`sim/ids_v1.h`): 4 spendings, then 2 taxes; levels -2..+2.
 pub const BUD_SOCIAL: usize = 0;
 pub const BUD_EDUCATION: usize = 1;
