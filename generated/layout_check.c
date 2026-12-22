@@ -5,6 +5,7 @@
 
 #include "game/game_state.h"
 #include "sim/election.h"
+#include "sim/events.h"
 #include "sim/institutions.h"
 #include "sim/parliament.h"
 #include "sim/regions.h"
@@ -167,3 +168,22 @@ MP_FIELD(VoteResult, score, 6, 10);
 MP_FIELD(VoteResult, votes_pour, 16, 2);
 MP_FIELD(VoteResult, votes_contre, 18, 2);
 MP_FIELD(VoteResult, adopted, 20, 1);
+
+/* EventCond (sim/events.h), Rust mp_core::events::EventCond */
+MP_STRUCT(EventCond, 4, 2);
+MP_FIELD(EventCond, var, 0, 1);
+MP_FIELD(EventCond, op, 1, 1);
+MP_FIELD(EventCond, value, 2, 2);
+
+/* EventChoice (sim/events.h), Rust mp_core::events::EventChoice */
+MP_STRUCT(EventChoice, 13, 1);
+MP_FIELD(EventChoice, n_effects, 0, 1);
+MP_FIELD(EventChoice, effects, 1, 12);
+
+/* EventDef (sim/events.h), Rust mp_core::events::EventDef */
+MP_STRUCT(EventDef, 46, 2);
+MP_FIELD(EventDef, id, 0, 1);
+MP_FIELD(EventDef, weight, 1, 1);
+MP_FIELD(EventDef, cond, 2, 4);
+MP_FIELD(EventDef, n_choices, 6, 1);
+MP_FIELD(EventDef, choices, 7, 39);

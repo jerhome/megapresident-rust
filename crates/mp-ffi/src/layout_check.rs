@@ -4,6 +4,9 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::events::EventChoice;
+use mp_core::events::EventCond;
+use mp_core::events::EventDef;
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
@@ -134,3 +137,22 @@ check_field!(VoteResult, score, 6, 10);
 check_field!(VoteResult, votes_pour, 16, 2);
 check_field!(VoteResult, votes_contre, 18, 2);
 check_field!(VoteResult, adopted, 20, 1);
+
+// EventCond (sim/events.h)
+check_struct!(EventCond, 4, 2);
+check_field!(EventCond, var, 0, 1);
+check_field!(EventCond, op, 1, 1);
+check_field!(EventCond, value, 2, 2);
+
+// EventChoice (sim/events.h)
+check_struct!(EventChoice, 13, 1);
+check_field!(EventChoice, n_effects, 0, 1);
+check_field!(EventChoice, effects, 1, 12);
+
+// EventDef (sim/events.h)
+check_struct!(EventDef, 46, 2);
+check_field!(EventDef, id, 0, 1);
+check_field!(EventDef, weight, 1, 1);
+check_field!(EventDef, cond, 2, 4);
+check_field!(EventDef, n_choices, 6, 1);
+check_field!(EventDef, choices, 7, 39);

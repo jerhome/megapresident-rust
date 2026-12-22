@@ -222,3 +222,40 @@ fields = [
     { c = "votes_contre", rust = "votes_contre", type = "u16", offset = 18, size = 2 },
     { c = "adopted", rust = "adopted", type = "u8", offset = 20, size = 1 },
 ]
+
+[[struct]]
+c = "EventCond"
+rust = "mp_core::events::EventCond"
+header = "sim/events.h"
+size = 4
+align = 2
+fields = [
+    { c = "var", rust = "var", type = "u8", offset = 0, size = 1 },
+    { c = "op", rust = "op", type = "u8", offset = 1, size = 1 },
+    { c = "value", rust = "value", type = "s16", offset = 2, size = 2 },
+]
+
+[[struct]]
+c = "EventChoice"
+rust = "mp_core::events::EventChoice"
+header = "sim/events.h"
+size = 13
+align = 1
+fields = [
+    { c = "n_effects", rust = "n_effects", type = "u8", offset = 0, size = 1 },
+    { c = "effects", rust = "effects", type = "Effect[6]", offset = 1, size = 12 },
+]
+
+[[struct]]
+c = "EventDef"
+rust = "mp_core::events::EventDef"
+header = "sim/events.h"
+size = 46
+align = 2
+fields = [
+    { c = "id", rust = "id", type = "u8", offset = 0, size = 1 },
+    { c = "weight", rust = "weight", type = "u8", offset = 1, size = 1 },
+    { c = "cond", rust = "cond", type = "EventCond", offset = 2, size = 4 },
+    { c = "n_choices", rust = "n_choices", type = "u8", offset = 6, size = 1 },
+    { c = "choices", rust = "choices", type = "EventChoice[3]", offset = 7, size = 39 },
+]

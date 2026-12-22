@@ -5,6 +5,7 @@
 
 pub mod economy;
 pub mod effects;
+pub mod events;
 pub mod opinion;
 pub mod parliament;
 pub mod regions;
