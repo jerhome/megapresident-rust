@@ -12,7 +12,7 @@ crate-type = ["staticlib", "rlib"]
 
 # On the 68000 the exports come from out/libmpcore.a, the very object of the ROM (ADR 0007).
 [target.'cfg(not(target_os = "none"))'.dependencies]
-mp-ffi = { path = "../mp-ffi" }
+mp-ffi.workspace = true
 
 [dependencies]
 mp-core.workspace = true

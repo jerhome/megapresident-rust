@@ -17,9 +17,6 @@ mod report;
 
 pub use report::*;
 
-/// Pseudo-random cases per function, on top of the bounds.
-pub const RANDOM_CASES: u32 = 10_000;
-
 const WORDS: usize = size_of::<Country>() / 4;
 const _: () = assert!(size_of::<Country>().is_multiple_of(4) && align_of::<Country>() <= 4);
 
@@ -123,7 +120,9 @@ impl<'a> Bench<'a> {
     /// Writes the verdict, last.
     pub fn finish(self, result: Result<(), Differs>) {
         let verdict = if result.is_ok() { GREEN } else { RED };
-        // SAFETY: plain write through a valid exclusive reference; volatile so that it comes after the rest.
+        // The driver may stop the ROM at any point: the details must be in RAM before the verdict.
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::Release);
+        // SAFETY: plain write through a valid exclusive reference.
         unsafe { core::ptr::write_volatile(&mut self.report.verdict, verdict) };
     }
 }

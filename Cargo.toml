@@ -9,6 +9,7 @@ license = "MIT"
 
 [workspace.dependencies]
 mp-core = { path = "crates/mp-core" }
+mp-ffi = { path = "crates/mp-ffi" }
 cc = "1"
 
 [workspace.lints.rust]

@@ -139,3 +139,5 @@ Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
 - Sur OVH (Linux, sans Docker autour de BlastEm, autres vérifications en parallèle) : 2,2 s, 2,4 s et 23,8 s.
 - Contre-épreuves rejouées avec ce pilote : `regions.c` modifié, rouge en 2,2 s ; bibliothèque de rustc seul, `effects`
   rouge en 1,0 s.
+- Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
+  tout avec `make -j3`.

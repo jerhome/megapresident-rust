@@ -1,7 +1,7 @@
 //! The bench itself, on the PC: green on the reference, red and precise on a wrong function.
 
 use mp_bench68k::{
-    ALL_MODULES, Bench, Func, GREEN, MAGIC, NAMES, RANDOM_CASES, RED, Report, State, run,
+    ALL_MODULES, Bench, Func, GREEN, MAGIC, NAMES, RED, Report, State, min_cases, run,
 };
 
 #[test]
@@ -15,12 +15,7 @@ fn every_module_is_green_with_enough_cases() {
         "first difference in {name:?}: {r:?}"
     );
     for (n, name) in r.calls.iter().zip(NAMES) {
-        let want = if name.1 == "region_profiles" {
-            13
-        } else {
-            RANDOM_CASES
-        };
-        assert!(*n >= want, "{name:?}: {n} cases");
+        assert!(*n >= min_cases(name.1), "{name:?}: {n} cases");
     }
 }
 

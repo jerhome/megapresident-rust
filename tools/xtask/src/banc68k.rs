@@ -7,7 +7,9 @@
 //!    the emulation of a frame). A crash, an endless loop or an emulator that dies is a failure, never a success.
 
 use crate::gdb::{Error, Gdb};
-use crate::report::{ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, RED, REPORT_SIZE, Report};
+use crate::report::{
+    ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, RED, REPORT_SIZE, Report, min_cases,
+};
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -19,14 +21,17 @@ pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin]
       environnement : LLC (llc épinglé), REF_DIR (défaut out/ref), BLASTEM, BANC_TIMEOUT (secondes par module, 300)";
 
 /// Exception entry points of the SGDK boot code: reaching one is a crash.
-const EXCEPTIONS: [&str; 7] = [
+const EXCEPTIONS: [&str; 10] = [
     "_Bus_Error",
     "_Address_Error",
     "_Illegal_Instruction",
     "_Zero_Divide",
+    "_Chk_Instruction",
+    "_Trapv_Instruction",
     "_Privilege_Violation",
     "_Line_1010_Emulation",
     "_Line_1111_Emulation",
+    "_Error_Exception",
 ];
 
 /// 68000 at the master clock instead of a seventh of it: same instructions, but far fewer video lines and sound
@@ -40,13 +45,13 @@ struct Options {
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
-    let mut lib = PathBuf::from("out/libmpcore.a");
+    let mut lib = None;
     let mut rom = None;
     let mut modules = Vec::new();
     let mut args = args.iter();
     while let Some(a) = args.next() {
         if a == "--lib" {
-            lib = args.next().ok_or("--lib: chemin manquant")?.into();
+            lib = Some(args.next().ok_or("--lib: chemin manquant")?.into());
         } else if a == "--rom" {
             rom = Some(args.next().ok_or("--rom: chemin manquant")?.into());
         } else if let Some(i) = MODULES.iter().position(|m| m == a) {
@@ -58,10 +63,17 @@ fn options(args: &[String]) -> Result<Options, String> {
             ));
         }
     }
+    if rom.is_some() && lib.is_some() {
+        return Err("--rom rejoue une ROM déjà liée : --lib serait ignoré".into());
+    }
     if modules.is_empty() {
         modules = (0..MODULES.len()).collect();
     }
-    Ok(Options { lib, rom, modules })
+    Ok(Options {
+        lib: lib.unwrap_or_else(|| "out/libmpcore.a".into()),
+        rom,
+        modules,
+    })
 }
 
 /// `Ok(true)` if every module is green.
@@ -83,7 +95,13 @@ pub fn main(args: &[String]) -> Result<bool, String> {
         Err(_) => 300,
     };
     let rom = match options.rom {
-        Some(rom) => rom,
+        Some(rom) => {
+            println!(
+                "banc68k: {} rejouée telle quelle (ni REF_DIR ni bibliothèque relus)",
+                rom.display()
+            );
+            rom
+        }
         None => {
             let start = Instant::now();
             let rom = build(&root, &options.lib)?;
@@ -260,6 +278,8 @@ impl Symbols {
 enum Outcome {
     Green(Report),
     Red(Report),
+    /// Green verdict, but a function (its name) had too few cases (its count): the bench itself is wrong.
+    Short(&'static str, u32),
     /// Exception reached (its name) during the case of the report.
     Crash(&'static str, Report),
     /// Time spent with interrupts still running: endless loop, Rust panic, or a bench too slow.
@@ -339,11 +359,23 @@ fn watch(
         }
         let report = fetch(gdb, symbols)?;
         match (report.magic, report.verdict) {
-            (MAGIC, GREEN) => return Ok(Outcome::Green(report)),
+            (MAGIC, GREEN) => return Ok(green(module, report)),
             (MAGIC, RED) => return Ok(Outcome::Red(report)),
             _ if Instant::now() >= deadline => return Ok(Outcome::Hung(report)),
             _ => {}
         }
+    }
+}
+
+/// A green verdict counts only if every function of the module had its cases.
+fn green(module: usize, report: Report) -> Outcome {
+    let short = NAMES
+        .iter()
+        .zip(report.calls)
+        .find(|((m, function), n)| *m == MODULES[module] && *n < min_cases(function));
+    match short {
+        Some(((_, function), n)) => Outcome::Short(function, n),
+        None => Outcome::Green(report),
     }
 }
 
@@ -414,6 +446,10 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
             }
             s
         }
+        Outcome::Short(function, n) => format!(
+            "banc incomplet\n  {function} : {n} cas, {} exigés",
+            min_cases(function)
+        ),
         Outcome::Crash(exception, r) => format!("plantage ({exception}){}", culprit(r)),
         Outcome::Hung(r) => format!(
             "délai dépassé (boucle, panique ou banc trop lent){}",
@@ -430,6 +466,7 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::report::RANDOM_CASES;
     use std::io::{Read, Write};
 
     const LISTING: &str = "00000200 T _start\n00000300 t _Address_Error\n00000310 t _Zero_Divide\n\
@@ -446,7 +483,7 @@ mod tests {
         b.extend([0, 12, 1, 2, 3, 0]);
         b.resize(84, 0);
         for i in 0..NAMES.len() as u32 {
-            b.extend(i.to_be_bytes());
+            b.extend((RANDOM_CASES + i).to_be_bytes());
         }
         b
     }
@@ -538,8 +575,25 @@ mod tests {
         let Outcome::Green(r) = &outcome else {
             panic!("{}", describe(1, &outcome, Duration::ZERO))
         };
-        assert_eq!(r.calls[12], 12);
+        assert_eq!(r.calls[12], RANDOM_CASES + 12);
         assert_eq!(ram[0x100..0x102], [0, 0b10]);
+    }
+
+    #[test]
+    fn green_with_too_few_cases_is_a_failure() {
+        let mut report = encode(GREEN, 7, 0);
+        // `sim_effect_scale`, one case short.
+        report[84 + 4 * 5..84 + 4 * 6].copy_from_slice(&(RANDOM_CASES - 1).to_be_bytes());
+        let (outcome, _) = follow(&[0x1000, 0x1100], report, false, 5000);
+        let text = describe(1, &outcome, Duration::ZERO);
+        assert!(text.contains("effects    ROUGE"), "{text}");
+        assert!(text.contains("sim_effect_scale : 9999 cas"), "{text}");
+    }
+
+    #[test]
+    fn a_ready_rom_and_a_library_exclude_each_other() {
+        let args = ["--rom", "a.bin", "--lib", "b.a"].map(String::from);
+        assert!(options(&args).is_err());
     }
 
     #[test]

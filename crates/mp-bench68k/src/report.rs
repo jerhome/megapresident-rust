@@ -43,6 +43,18 @@ pub const NAMES: [(&str, &str); 13] = [
     ("regions", "sim_region_update"),
 ];
 
+/// Pseudo-random cases per function, on top of the bounds.
+pub const RANDOM_CASES: u32 = 10_000;
+
+/// Fewest cases for a green verdict, per function of [`NAMES`]. A table has one case per entry, no random ones.
+pub fn min_cases(function: &str) -> u32 {
+    if function == "region_profiles" {
+        13
+    } else {
+        RANDOM_CASES
+    }
+}
+
 /// One byte of the state that differs.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
