@@ -90,6 +90,12 @@ pub const PM_COUNT: u8 = 3;
 pub const PM_NONE: u8 = PM_COUNT;
 pub const PM_OPPOSITION: u8 = PM_COUNT + 1;
 
+// Difficulties (DIFF_*, `sim/ids_v1.h`).
+pub const DIFF_FACILE: u8 = 0;
+pub const DIFF_NORMAL: u8 = 1;
+pub const DIFF_DIFFICILE: u8 = 2;
+pub const DIFF_COUNT: u8 = 3;
+
 // Campaign themes (THEME_*, `sim/ids_v1.h`; THEME_NONE, `sim/sim_state.h`).
 pub const THEME_EMPLOI: u8 = 0;
 pub const THEME_SECURITE: u8 = 1;
