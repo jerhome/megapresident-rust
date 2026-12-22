@@ -43,6 +43,35 @@ const RENAMED: &[&[&str]] = &[
         "sim_quarter_tick",
         "sim_year",
         "sim_step",
+        "sim_mandate_over",
+        "sim_law_adopt",
+        "sim_change_pm",
+    ],
+    // cohab.c (leaves)
+    &["sim_law_sovereign"],
+    // events.c and events_data.c
+    &[
+        "event_defs",
+        "event_get",
+        "events_done_get",
+        "events_done_set",
+        "events_var_value",
+        "events_cond_ok",
+        "events_eligible",
+        "events_chance_pct",
+        "events_draw",
+        "events_choose",
+    ],
+    // laws.c
+    &[
+        "law_defs",
+        "law_get",
+        "law_cost",
+        "law_delay_turns",
+        "law_is_adopted",
+        "law_pending_turns",
+        "law_can_propose",
+        "law_process_pending",
     ],
     // budget.c (leaves)
     &[
@@ -96,6 +125,13 @@ const PREFIX: &str = "ref_";
 const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/regions.h"
 #include "sim/parliament.h"
+#include "sim/events.h"
+#include "sim/laws.h"
+u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
+u32 ref_evt_count(void) { return (u32)EVT_COUNT; }
+u32 ref_sizeof_law_def(void) { return (u32)sizeof(LawDef); }
+u32 ref_loi_count(void) { return (u32)LOI_COUNT; }
+void ref_law_mask_set(LawMask *m, u8 id) { law_mask_set(m, id); }
 u32 ref_sizeof_vote_result(void) { return (u32)sizeof(VoteResult); }
 s16 ref_sim_clamp(s32 v, s16 lo, s16 hi) { return sim_clamp(v, lo, hi); }
 s16 ref_sim_abs16(s16 v) { return sim_abs16(v); }

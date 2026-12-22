@@ -4,10 +4,14 @@
 //! The `#[repr(C)]` structures of `mp-core` are passed as they are (`sizes` checks them on the host).
 
 use mp_core::budget::BudgetPlan;
+use mp_core::events::{EVT_COUNT, EventDef, EventDefs};
+use mp_core::laws::{LOI_COUNT, LawDef};
 use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
-use mp_core::sim_state::{Country, ELEC_COUNT, Effect, GRP_COUNT, LawMask, REG_COUNT};
+use mp_core::sim_state::{
+    Country, ELEC_COUNT, Effect, GRP_COUNT, LawMask, REG_COUNT, SIM_MAX_PENDING,
+};
 
 unsafe extern "C" {
     fn ref_rng_seed(r: *mut Rng, seed: u32);
@@ -70,6 +74,36 @@ unsafe extern "C" {
     fn ref_sim_senate_renewal_in(c: *const Country) -> u8;
     fn ref_sim_senate_renew(c: *mut Country, before: *mut u16);
 
+    fn ref_sim_mandate_over(c: *const Country) -> u8;
+    fn ref_sim_law_adopt(c: *mut Country, law_id: u8, gov: u8);
+    fn ref_sim_change_pm(c: *mut Country, pm: u8) -> u8;
+    fn ref_sim_law_sovereign(law_id: u8) -> u8;
+    fn ref_law_mask_set(m: *mut LawMask, id: u8);
+
+    static ref_event_defs: EventDefs;
+    fn ref_event_get(id: u8) -> *const EventDef;
+    fn ref_events_done_get(c: *const Country, id: u8) -> u8;
+    fn ref_events_done_set(c: *mut Country, id: u8);
+    fn ref_events_var_value(c: *const Country, var: u8) -> i16;
+    fn ref_events_cond_ok(c: *const Country, e: *const EventDef) -> u8;
+    fn ref_events_eligible(c: *const Country, id: u8) -> u8;
+    fn ref_events_chance_pct(c: *const Country) -> u8;
+    fn ref_events_draw(c: *mut Country) -> i16;
+    fn ref_events_choose(c: *mut Country, event_id: u8, choice: u8) -> u8;
+
+    static ref_law_defs: [LawDef; LOI_COUNT as usize];
+    fn ref_law_get(id: u8) -> *const LawDef;
+    fn ref_law_cost(c: *const Country, law: *const LawDef) -> u8;
+    fn ref_law_delay_turns(c: *const Country, law: *const LawDef) -> u8;
+    fn ref_law_is_adopted(c: *const Country, id: u8) -> u8;
+    fn ref_law_pending_turns(c: *const Country, id: u8) -> u8;
+    fn ref_law_can_propose(c: *const Country, id: u8) -> u8;
+    fn ref_law_process_pending(c: *mut Country, out: *mut u8) -> u8;
+
+    fn ref_sizeof_event_def() -> u32;
+    fn ref_evt_count() -> u32;
+    fn ref_sizeof_law_def() -> u32;
+    fn ref_loi_count() -> u32;
     fn ref_sizeof_vote_result() -> u32;
     fn ref_sim_clamp(v: i32, lo: i16, hi: i16) -> i16;
     fn ref_sim_abs16(v: i16) -> i16;
@@ -233,6 +267,172 @@ pub mod sim {
     pub fn law_mask_get(m: &LawMask, id: u8) -> u8 {
         // SAFETY: `m` is a valid `#[repr(C)]` `LawMask`; the C checks `id`.
         unsafe { ref_law_mask_get(m, id) }
+    }
+
+    pub fn law_mask_set(m: &mut LawMask, id: u8) {
+        // SAFETY: as in `law_mask_get`, `m` exclusive.
+        unsafe { ref_law_mask_set(m, id) }
+    }
+
+    pub fn mandate_over(c: &Country) -> u8 {
+        // SAFETY: as in `popularity`.
+        unsafe { ref_sim_mandate_over(c) }
+    }
+
+    /// `law_id < LOI_COUNT` (the C dereferences NULL else) and `n_pending < 8`.
+    pub fn law_adopt(c: &mut Country, law_id: u8, gov: u8) {
+        assert!(law_id < LOI_COUNT && usize::from(c.n_pending) < SIM_MAX_PENDING);
+        // SAFETY: `c` is a valid exclusive `Country`; the law and the queue slot exist, checked above.
+        unsafe { ref_sim_law_adopt(c, law_id, gov) }
+    }
+
+    pub fn change_pm(c: &mut Country, pm: u8) -> u8 {
+        // SAFETY: `c` is a valid exclusive `Country`; `pm` is not an index.
+        unsafe { ref_sim_change_pm(c, pm) }
+    }
+
+    pub fn law_sovereign(law_id: u8) -> u8 {
+        // SAFETY: pure function; the C checks `law_id`.
+        unsafe { ref_sim_law_sovereign(law_id) }
+    }
+}
+
+/// Index in `table` of a pointer returned by the C, `None` for NULL.
+fn index_in<T>(table: &[T], p: *const T) -> Option<usize> {
+    if p.is_null() {
+        return None;
+    }
+    let i = table.iter().position(|e| core::ptr::eq(e, p));
+    Some(i.expect("pointer outside the table"))
+}
+
+/// C reference of `events.c`.
+pub mod events {
+    use super::*;
+
+    /// `sizeof(EventDef)` and `EVT_COUNT` in the host C build.
+    pub fn sizes() -> [u32; 2] {
+        // SAFETY: no argument, no side effect.
+        unsafe { [ref_sizeof_event_def(), ref_evt_count()] }
+    }
+
+    /// The generated table of the C. It is also the table the Rust functions read, as in the ROM.
+    pub fn defs() -> &'static EventDefs {
+        assert_eq!(
+            sizes(),
+            [core::mem::size_of::<EventDef>() as u32, EVT_COUNT.into()]
+        );
+        // SAFETY: a `const` table of the C, never written, of the layout checked above.
+        unsafe { &ref_event_defs }
+    }
+
+    /// Index of the entry returned by `event_get`.
+    pub fn get(id: u8) -> Option<usize> {
+        // SAFETY: the C checks `id`; the pointer is only compared.
+        let p = unsafe { ref_event_get(id) };
+        index_in(defs(), p)
+    }
+
+    /// `id < 64` (else the C shifts by 32 or more).
+    pub fn done_get(c: &Country, id: u8) -> u8 {
+        assert!(id < 64);
+        // SAFETY: `c` is a valid `Country`, the shift is defined.
+        unsafe { ref_events_done_get(c, id) }
+    }
+
+    /// `id < 64`.
+    pub fn done_set(c: &mut Country, id: u8) {
+        assert!(id < 64);
+        // SAFETY: as in `done_get`, `c` exclusive.
+        unsafe { ref_events_done_set(c, id) }
+    }
+
+    pub fn var_value(c: &Country, var: u8) -> i16 {
+        // SAFETY: `c` is a valid `Country`, only read; `var` is not an index.
+        unsafe { ref_events_var_value(c, var) }
+    }
+
+    pub fn cond_ok(c: &Country, e: &EventDef) -> u8 {
+        // SAFETY: two valid `#[repr(C)]` structures, only read.
+        unsafe { ref_events_cond_ok(c, e) }
+    }
+
+    pub fn eligible(c: &Country, id: u8) -> u8 {
+        // SAFETY: the C checks `id` against the table before any shift (ids under 51).
+        unsafe { ref_events_eligible(c, id) }
+    }
+
+    pub fn chance_pct(c: &Country) -> u8 {
+        // SAFETY: `c` is a valid `Country`; a null `turns_per_year` is replaced.
+        unsafe { ref_events_chance_pct(c) }
+    }
+
+    pub fn draw(c: &mut Country) -> i16 {
+        // SAFETY: `c` is a valid exclusive `Country`.
+        unsafe { ref_events_draw(c) }
+    }
+
+    pub fn choose(c: &mut Country, event_id: u8, choice: u8) -> u8 {
+        // SAFETY: `c` is a valid exclusive `Country`; the C checks both indexes, and the table is the
+        // generated one, whose counts fit its arrays.
+        unsafe { ref_events_choose(c, event_id, choice) }
+    }
+}
+
+/// C reference of `laws.c`.
+pub mod laws {
+    use super::*;
+
+    /// `sizeof(LawDef)` and `LOI_COUNT` in the host C build.
+    pub fn sizes() -> [u32; 2] {
+        // SAFETY: no argument, no side effect.
+        unsafe { [ref_sizeof_law_def(), ref_loi_count()] }
+    }
+
+    pub fn defs() -> &'static [LawDef; LOI_COUNT as usize] {
+        // SAFETY: a `const` table of the C, never written.
+        unsafe { &ref_law_defs }
+    }
+
+    /// Index of the entry returned by `law_get`.
+    pub fn get(id: u8) -> Option<usize> {
+        // SAFETY: the C checks `id`; the pointer is only compared.
+        let p = unsafe { ref_law_get(id) };
+        index_in(defs(), p)
+    }
+
+    pub fn cost(c: &Country, law: &LawDef) -> u8 {
+        // SAFETY: two valid `#[repr(C)]` structures, only read.
+        unsafe { ref_law_cost(c, law) }
+    }
+
+    pub fn delay_turns(c: &Country, law: &LawDef) -> u8 {
+        // SAFETY: as in `cost`; no overflow (255 * 63 as `u16`).
+        unsafe { ref_law_delay_turns(c, law) }
+    }
+
+    pub fn is_adopted(c: &Country, id: u8) -> u8 {
+        // SAFETY: `c` is a valid `Country`; the C checks `id`.
+        unsafe { ref_law_is_adopted(c, id) }
+    }
+
+    /// `n_pending <= 8`.
+    pub fn pending_turns(c: &Country, id: u8) -> u8 {
+        assert!(usize::from(c.n_pending) <= SIM_MAX_PENDING);
+        // SAFETY: the C reads `pending[..n_pending]`, inside the array.
+        unsafe { ref_law_pending_turns(c, id) }
+    }
+
+    pub fn can_propose(c: &Country, id: u8) -> u8 {
+        // SAFETY: `c` is a valid `Country`; the C checks `id` and only compares `n_pending`.
+        unsafe { ref_law_can_propose(c, id) }
+    }
+
+    /// `n_pending <= 8`.
+    pub fn process_pending(c: &mut Country, out: &mut [u8; SIM_MAX_PENDING]) -> u8 {
+        assert!(usize::from(c.n_pending) <= SIM_MAX_PENDING);
+        // SAFETY: `c` is exclusive; the C writes at most `n_pending` (<= 8) bytes of `out`.
+        unsafe { ref_law_process_pending(c, out.as_mut_ptr()) }
     }
 }
 
