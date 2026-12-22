@@ -25,7 +25,9 @@ mod actions;
 mod cohab;
 mod economy;
 mod effects;
+mod election;
 mod events;
+mod institutions;
 mod laws;
 mod opinion;
 mod parliament;
@@ -41,7 +43,9 @@ const RUNNERS: &[(&str, Runner)] = &[
     ("cohab", cohab::run),
     ("economy", economy::run),
     ("effects", effects::run),
+    ("election", election::run),
     ("events", events::run),
+    ("institutions", institutions::run),
     ("laws", laws::run),
     ("opinion", opinion::run),
     ("parliament", parliament::run),
