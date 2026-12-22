@@ -89,4 +89,4 @@ De bas en haut (ADR 0006), au-dessus de `sgdk-sys` : SRAM (`src/save/sram*.c`) e
 Le C restant est limité aux trois cas de l'ADR 0005.
 
 **Terminé**, pour un lot de n'importe quel palier : `make check` vert, relecture conforme, et la part de Rust
-(`scripts/rust_ratio.sh`) donnée avant et après ; `make banc68k` et `make partie68k` à la fin de chaque lot.
+(`cargo xtask ratio`) donnée avant et après ; `make banc68k` et `make partie68k` à la fin de chaque lot.

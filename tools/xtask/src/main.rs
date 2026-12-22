@@ -2,6 +2,7 @@
 
 mod banc68k;
 mod gdb;
+mod ratio;
 // The block written by the bench, same source on both sides. Not a dependency: building the crate needs out/ref.
 #[path = "../../../crates/mp-bench68k/src/report.rs"]
 #[allow(dead_code)]
@@ -13,7 +14,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.split_first() {
         Some((cmd, rest)) if cmd == "banc68k" => banc68k::main(rest),
-        _ => Err(format!("usage:\n  {}", banc68k::USAGE)),
+        Some((cmd, rest)) if cmd == "ratio" => ratio::main(rest),
+        _ => Err(format!("usage:\n  {}\n  {}", banc68k::USAGE, ratio::USAGE)),
     };
     match result {
         Ok(true) => ExitCode::SUCCESS,

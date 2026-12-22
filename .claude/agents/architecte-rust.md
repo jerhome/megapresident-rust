@@ -11,7 +11,8 @@ SGDK lui-même, le démarrage de la ROM et les fonctions intermédiaires imposé
 
 ## Périmètre
 
-`docs/roadmap.md`, `docs/adr/`, `docs/research/` (études et plans d'essai), `scripts/rust_ratio.sh` (indicateur).
+`docs/roadmap.md`, `docs/adr/`, `docs/research/` (études et plans d'essai), `cargo xtask ratio`
+(indicateur, `tools/xtask/src/ratio.rs`).
 Le code du jeu appartient aux autres agents : décris-leur le travail.
 
 ## Ce que tu fais
