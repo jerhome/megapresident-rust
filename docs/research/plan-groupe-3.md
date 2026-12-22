@@ -149,7 +149,7 @@ pub const EVT_COUNT: u8 = 51; // events_ids.h, generated
 pub const EVENT_MAX_CHOICES: usize = 3;
 pub const EVENT_MAX_EFFECTS: usize = 6;
 pub const EVENT_CAPACITY: u8 = 64;
-// EVV_* (0..=12) and EVO_* (0..=3): u8 constants, order of events.h:18-24.
+// EVV_* (0..=13) and EVO_* (0..=3): u8 constants, order of events.h:18-24.
 
 // #[repr(C)], derive Clone, Copy, Debug, Default, PartialEq, Eq; fields in the order of events.h:26-43.
 pub struct EventCond { pub var: u8, pub op: u8, pub value: i16 }

@@ -7,6 +7,7 @@ pub mod budget;
 pub mod cohab;
 pub mod economy;
 pub mod effects;
+pub mod events;
 pub mod institutions;
 pub mod opinion;
 pub mod parliament;
