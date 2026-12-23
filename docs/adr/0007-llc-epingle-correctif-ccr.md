@@ -172,7 +172,7 @@ tiennent :
 2. `make core68k` sans `llc` (génération de code de rustc) passe le scanner du motif CCR et celui des `BRA.L` ;
 3. `make banc68k` est vert pour tous les modules traduits et `make partie68k` donne des écrans identiques.
 
-**Détection** : à chaque mise à jour de la nightly, et au moins une fois par mois, `cargo xtask llc-check` compile
+**Détection** : à chaque mise à jour de la nightly, et au moins une fois par mois, `make core68k LLC=` compile
 le cœur par rustc seul et applique le scanner du motif CCR ; le résultat va dans `docs/research/mesures.md`. Le
 contrôle lit aussi `rustc -vV` (version de LLVM). Le scanner rendant zéro motif ne suffit pas : les critères 2 et 3
 sont exigés.

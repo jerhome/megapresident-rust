@@ -36,21 +36,22 @@ Workspace Cargo (crates du cœur, de la frontière et des tests différentiels),
 nightly. Décision : ADR 0007 ; plan et critères : `docs/research/plan-essai-llc.md`.
 
 1. `llc` de LLVM main épinglé, construit sur OVH ✅.
-2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust.
-3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7).
+2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust ✅.
+3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7) ✅.
 4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ✅ (moins de 30 s par module).
-
-Le groupe 2 du palier 1 ne commence qu'après le point 3.
 
 ## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
 
 Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
 
 1. `rng` ✅, `effects` ✅, `regions` ✅ (exacts sur PC et sur 68000)
-2. `opinion`, `economy`, `parliament`, `senate`
+2. `opinion` ✅, `economy` ✅, `parliament` ✅, `senate` ✅ (exacts sur PC et sur 68000 ; part de Rust 4,5 % → 10,4 %)
 3. `laws`, `events` (données encore générées en C), `actions`
 4. `budget`, `institutions`, `cohab`, `election`
 5. `sim` (le tour de jeu)
+
+Déjà traduits avec le groupe 2, car il en dépend : des feuilles de `budget`, `institutions` et `sim`, et une constante
+de `cohab`.
 
 Chaque module est **traduit** quand ses tests différentiels passent, que son banc 68000 est vert (ADR 0007) et que
 la partie de référence est identique.
@@ -70,8 +71,9 @@ Le minimum de Python et de C, y compris dans les outils. À réécrire en Rust, 
 3. Le pilote de la partie de référence (`tests/partie/`, en C) → Rust quand tout le cœur sera traduit (le pilote
    n'appelle que l'API du cœur).
 4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche. Fait :
-   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007). Ensuite : le pilote du banc 68000,
-   puis `scripts/core68k.sh` et `scripts/scan68k.sh` (enveloppe Docker) en `cargo xtask`.
+   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007), le pilote du banc 68000
+   (`cargo xtask banc68k`), `rust_ratio.sh` → `cargo xtask ratio`. Ensuite : `scripts/core68k.sh` et
+   `scripts/scan68k.sh` (enveloppe Docker) en `cargo xtask` (#5).
 
 Les outils Python de la référence pour les graphismes, la musique et les voix (`tools/art`, `tools/music`…)
 restent utilisés tels quels tant que leurs sorties ne changent pas ; leur réécriture est à décider plus tard.
