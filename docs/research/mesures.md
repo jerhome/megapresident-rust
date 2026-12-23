@@ -31,7 +31,8 @@ mesurée par `m68k-elf-size` :
   calcul (`budget`) avant de trancher. Le profil du dépôt reste `"s"`.
 - Sans le ramasse-miettes, l'archive contient tout `core` (1,3 Mo d'objet, dont 12 fonctions inutilisées avec des
   `BRA.L`) : le scanner ne peut être exigeant que sur le code atteignable depuis les exports.
-- Le scanner (`scripts/scan68k.sh`, ex-`scan_long_branches.sh`) ne signale rien sur les deux archives.
+- Le scanner (`tools/scan68k`, ex-`scan_long_branches.sh`, lancé par `cargo xtask core68k`) ne signale rien sur les
+  deux archives.
 - Référence C : taille de `rng.c` seul non mesurée (GCC l'intègre à ses appelants) ; l'effet global est l'écart
   d'`_etext` ci-dessus.
 
@@ -75,7 +76,7 @@ correspondant. Heuristique : elle peut signaler une copie voulue, et ne voit pas
 | chaîne rustc + opt + llc 23.1.6 (celui de rustc) | les mêmes 7 cas ; objet **identique octet pour octet** à celui de rustc (6 528 octets) : la chaîne reproduit rustc |
 | chaîne rustc + opt + llc 24.0.0git (a3d24e4a4eb6, assertions) | **aucun** ; le code contient des `movew %sr,%sp@-` ... `movew %sp@+,%ccr` autour des copies |
 
-**Chaîne** (`scripts/core68k.sh`, `make core68k LLC=<llc>`) : `cargo rustc -Zbuild-std=core ... -C save-temps`
+**Chaîne** (`cargo xtask core68k`, `make core68k LLC=<llc>`) : `cargo rustc -Zbuild-std=core ... -C save-temps`
 conserve le module fusionné d'avant l'optimisation LTO (`*.lto.after-restriction.bc`, 850 000 octets) ;
 `opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly, ajouté à `rust-toolchain.toml`) rejoue la passe LTO de
 rustc ; `llc -mtriple=m68k-unknown-none-elf -mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections` fait

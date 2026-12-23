@@ -57,12 +57,13 @@ ref:
 	echo "$$want" > out/ref/.ref_commit; touch out/ref/.content_done; \
 	echo "ref: $(REF_TAG) ($$want) extracted"
 
+# Chain and checks: tools/xtask/src/core68k.rs.
 # LLC: llc of an up-to-date LLVM (fix of LLVM #152816, docs/research/mesures.md); empty = rustc's own LLVM (counter-proof:
 # the scanner then fails on the miscompiled CCR sequences).
 core68k:
 	@if [ -n '$(LLC)' ] && [ ! -x '$(LLC)' ]; then \
 	  echo "llc introuvable ($(LLC)) : définir LLC=<chemin> ou LLC= pour rustc seul" >&2; exit 1; fi
-	scripts/core68k.sh out/libmpcore.a '$(LLC)'
+	cargo xtask core68k --llc '$(LLC)'
 
 rom-c: ref
 	scripts/build_rom.sh out/ref out/rom_c.bin

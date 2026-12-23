@@ -33,7 +33,7 @@ ADR 0002 et 0003.
 3. **`compiler_builtins` contient du code 68020** : ses 92 alias (`__divsi3`, `__mulsi3`, `memcpy`, `sin`…) sont des
    sauts `BRA.L` (opcode `0x60FF`), lus par un 68000 comme un saut court vers une adresse impaire → Address Error
    au premier appel. `-C llvm-args=-disable-tail-calls` ne change rien. Correction : retirer `compiler_builtins`
-   de l'archive (`essai/strip_builtins.sh`, devenu `scripts/strip_builtins.sh`, inutile avec la chaîne `llc` de
+   de l'archive (`essai/strip_builtins.sh`, devenu une étape de `cargo xtask core68k`, inutile avec la chaîne `llc` de
    l'ADR 0007) ; la libgcc et la libmd de SGDK fournissent ces fonctions. Notre propre
    code ne contenait aucun `BRA.L`, mais la règle du point 4 le surveille.
 4. **Garde-fou** (remplacé depuis par l'outil Rust `tools/scan68k`, ADR 0007) : `essai/scan_long_branches.sh`

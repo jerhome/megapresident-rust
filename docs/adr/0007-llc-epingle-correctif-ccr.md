@@ -56,8 +56,8 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
 3. **Chaîne de `make core68k`** : rustc produit **un seul module LLVM en bitcode** (LTO complète, `core` compris
    par `-Zbuild-std=core`, gardé par `-C save-temps`), `opt -passes='lto<O2>'` de la nightly (`llvm-tools`)
    rejoue la LTO de rustc, `llc` épinglé en fait l'objet 68000 (`-mtriple=m68k-unknown-none-elf -mcpu=M68000 -O2
-   -filetype=obj -function-sections -data-sections`), archivé en `out/libmpcore.a` (`scripts/core68k.sh`, variable
-   `LLC`). Le modèle de code `medium` et la relocation statique sont exigés de l'objet : passés à `llc`
+   -filetype=obj -function-sections -data-sections`), archivé en `out/libmpcore.a` (`cargo xtask core68k --llc`, variable
+   `LLC` du Makefile). Le modèle de code `medium` et la relocation statique sont exigés de l'objet : passés à `llc`
    (`-code-model=medium -relocation-model=static`) ou repris du bitcode, que rustc produit avec
    `-C code-model=medium` ; dans les deux cas l'archive ne contient aucune relocation `R_68K_PC16` (mesuré le
    2026-12-20 sans les options explicites : 74 `R_68K_32`, aucune `R_68K_PC16`). La génération de code de rustc
@@ -66,12 +66,11 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
 4. **Scanner du motif CCR**, en Rust, dans `make core68k` : toute séquence « instruction qui pose les drapeaux,
    puis copie de registre, puis lecteur des drapeaux » fait échouer la construction (règles précises dans le plan
    d'essai). Le scanner des `BRA.L` (`scripts/scan_long_branches.sh`) est réécrit dans le même outil, qui
-   remplace le script (`tools/scan68k`, lancé par `scripts/scan68k.sh`).
-5. **Exception d'homogénéité, temporaire** : `scripts/core68k.sh` et `scripts/scan68k.sh` restent en shell. Ce
-   sont des enveloppes de commandes (cargo, `opt`, `llc`, `llvm-ar`, objdump dans l'image SGDK), sans logique : la
-   logique d'analyse est en Rust (`tools/scan68k`). Les réécrire maintenant retarderait le lot qui débloque le
-   palier 1. Elles passent en `cargo xtask core68k` dans le lot du pilote `cargo xtask banc68k`, qui a besoin de la
-   même construction pour le banc (ticket #5) ; aucun autre shell n'est ajouté à cette chaîne d'ici là.
+   remplace le script (`tools/scan68k`, appelé comme bibliothèque par `cargo xtask core68k`).
+5. **Exception d'homogénéité, levée** (ticket #5) : `scripts/core68k.sh`, `scripts/scan68k.sh` et
+   `scripts/strip_builtins.sh` étaient des enveloppes de commandes en shell. `cargo xtask core68k [--llc PATH]` les
+   remplace ; `cargo xtask banc68k` emploie la même construction pour le banc. Plus aucun script shell dans cette
+   chaîne.
 6. **Banc différentiel 68000 par module**, exigé dans le « terminé » de chaque module du cœur (section suivante).
 
 ## Second bug : indice perdu dans les tableaux locaux (2026-12-22)
@@ -187,8 +186,8 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 - **Machines** : `make core68k` exige le `llc` épinglé partout où il tourne (poste, OVH, CI). Sa fourniture à la
   CI est une question ouverte.
 - `compiler_builtins` ne participe pas à la LTO : mesuré le 2026-12-20, l'objet de `llc` ne contient que le code
-  atteint depuis les exports (`out/libmpcore.a` : 6 760 octets, un objet). `scripts/strip_builtins.sh` ne sert plus
-  qu'au chemin rustc seul (`LLC=`).
+  atteint depuis les exports (`out/libmpcore.a` : 6 760 octets, un objet). Le retrait de `compiler_builtins`
+  (`cargo xtask core68k`) ne sert plus qu'au chemin rustc seul (`LLC=`).
 - Le générateur de code de LLVM main peut avoir d'autres régressions : le banc 68000 et `make partie68k` les
   détectent ; les assertions de `llc` aussi.
 
