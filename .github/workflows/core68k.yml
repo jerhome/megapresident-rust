@@ -1,0 +1,71 @@
+# 68000 build of the core with the pinned llc (ADR 0007), scanner included, and its counter-proofs.
+name: core68k
+
+on:
+  push:
+    # ci-*: to run a change of this workflow before it reaches main.
+    branches: [main, "ci-*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  core68k:
+    # Fixed version, not ubuntu-latest: the cached llc is linked against the libraries of this image.
+    runs-on: ubuntu-24.04
+    # A build of llc (cache miss) takes most of it.
+    timeout-minutes: 180
+    env:
+      LLVM_DIR: ${{ github.workspace }}/../llvm-m68k
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup show active-toolchain || rustup toolchain install
+
+      # The key covers all that defines the binaries: commit, patch, recipe, image. No restore-keys: another llc is of
+      # no use, make core68k would refuse it.
+      - name: Restore the pinned llc
+        id: llc
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/../llvm-m68k/bin
+          key: llvm-m68k-ubuntu-24.04-${{ hashFiles('tools/llvm-commit', 'tools/llvm/**', 'tools/xtask/src/llvm_m68k.rs') }}
+      - name: Build the pinned llc
+        if: steps.llc.outputs.cache-hit != 'true'
+        run: |
+          command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+          cargo xtask llvm-m68k "$LLVM_DIR"
+      # Saved before the steps that may fail: a red core68k must not cost another build of LLVM.
+      - name: Save the pinned llc
+        if: steps.llc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ github.workspace }}/../llvm-m68k/bin
+          key: ${{ steps.llc.outputs.cache-primary-key }}
+
+      - run: cargo xtask llvm-m68k --check "$LLVM_DIR/bin/llc"
+      - run: make core68k LLC="$LLVM_DIR/bin/llc"
+
+      - name: "Counter-proof: an llc of another commit is refused"
+        run: |
+          other="$RUNNER_TEMP/other-llc"
+          mkdir "$other"
+          ln -s "$(realpath "$LLVM_DIR/bin/llc")" "$other/llc"
+          echo 0000000000000000000000000000000000000000 > "$other/LLVM_COMMIT"
+          if make core68k LLC="$other/llc" > "$other/log" 2>&1; then
+            cat "$other/log"; echo "::error::llc of another commit accepted"; exit 1
+          fi
+          cat "$other/log"
+          grep -q 'tools/llvm-commit pins' "$other/log"
+      # The failure must come from the scanner, not from the build.
+      - name: "Counter-proof: the scanner rejects the code of rustc alone"
+        run: |
+          log="$RUNNER_TEMP/rustc-alone.log"
+          if make core68k LLC= > "$log" 2>&1; then
+            cat "$log"; echo "::error::code of rustc alone accepted by the scanner"; exit 1
+          fi
+          tail -n 40 "$log"
+          grep -Eq 'scan68k: [0-9]+ finding' "$log"

@@ -154,8 +154,9 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 - **Compatibilité du bitcode** : `llc` de LLVM main lit le bitcode de LLVM 23 (LLVM garantit la lecture du bitcode
   des versions antérieures). Une mise à jour de la nightly qui produirait un bitcode plus récent que le `llc`
   épinglé échoue à la lecture : on met alors à jour l'épinglage de LLVM.
-- **Machines** : `make core68k` exige le `llc` épinglé partout où il tourne (poste, OVH, CI). Sa fourniture à la
-  CI est une question ouverte.
+- **Machines** : `make core68k` exige le `llc` épinglé partout où il tourne (poste, OVH, CI). En CI
+  (`.github/workflows/core68k.yml`, ticket #3), il est construit par `cargo xtask llvm-m68k` et gardé dans le cache de
+  GitHub Actions, indexé par le commit, le correctif et la recette ; aucun binaire n'est publié.
 - `compiler_builtins` ne participe pas à la LTO : mesuré le 2026-12-20, l'objet de `llc` ne contient que le code
   atteint depuis les exports (`out/libmpcore.a` : 6 760 octets, un objet). `scripts/strip_builtins.sh` ne sert plus
   qu'au chemin rustc seul (`LLC=`).
