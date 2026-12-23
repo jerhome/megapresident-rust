@@ -170,7 +170,9 @@ Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9ad
   (`rng.c` modifié) rouge, 9 056 pixels.
 - `make banc68k` : file continue de deux émulateurs, modules les plus longs d'abord. Les 15 modules sont verts, mêmes
   nombres de cas ; 148 s compilation de xtask comprise.
-- Nouveau, visible depuis que la durée est mesurée : la ROM hybride finit en 100 s, la ROM C en 72 s, à charge égale
-  (un seul essai, pas de 2 s). À mesurer précisément : le cœur Rust serait environ 40 % plus lent sur cette partie.
+- Vitesse, visible depuis que la durée est mesurée : sur OVH sans autre travail de notre part, deux essais, la ROM C
+  finit en 71,1 et 71,8 s, la ROM hybride en 98,5 et 96,7 s (démarrage de l'émulateur compris, pas de 2 s). Le cœur
+  Rust est donc 37 % plus lent sur cette partie, soit environ 18 ms de plus par tour en moyenne (une image) ; le tour
+  le plus lourd n'est pas mesuré. Piste non essayée : `opt-level` (`"s"` aujourd'hui).
 - Validation du tout avec le `llc` `+pr233572+extload` (c85fb32) : `make check`, `make banc68k` (15 modules) et
   `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
