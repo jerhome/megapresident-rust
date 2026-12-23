@@ -1,6 +1,6 @@
 # Point de reprise
 
-État au 2026-12-23, 22:25. À vérifier avec `git log` et `gh issue list` avant de travailler.
+État au 2026-12-23, 22:21. À vérifier avec `git log` et `gh issue list` avant de travailler.
 
 ## Fait
 
