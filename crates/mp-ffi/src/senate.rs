@@ -72,8 +72,8 @@ pub unsafe extern "C" fn sim_senate_renewal_in(c: *const Country) -> u8 {
 /// `GRP_COUNT` writable `u16` outside `*c`; they may be uninitialised.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sim_senate_renew(c: *mut Country, before: *mut u16) {
-    // `sim_end_turn` passes a field of an uninitialised `TurnReport` (sim.c:373, 437): the core
-    // fills a local copy, no reference to the caller's memory is made.
+    // `before` may be uninitialised: the core fills a local copy, no reference to the caller's
+    // memory is made.
     let mut seats = [0u16; GRP_COUNT as usize];
     let wanted = !before.is_null();
     // SAFETY: the C caller passes a valid, exclusive pointer (sim/senate.h contract).

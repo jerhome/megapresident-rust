@@ -1,4 +1,4 @@
-//! Translation of the parts of `src/sim/sim_state.h` needed by the translated modules:
+//! Translation of `src/sim/sim_state.h` and of the identifiers of `sim/ids_v1.h`:
 //! shared structures (layout checked against GCC m68k, ADR 0003), enumerations and bounds.
 
 use crate::rng::Rng;
@@ -16,6 +16,14 @@ pub fn law_mask_get(m: &LawMask, id: u8) -> u8 {
         ((m.w[(id >> 5) as usize] >> (id & 31)) & 1) as u8
     } else {
         0
+    }
+}
+
+/// `law_mask_set` (static inline in `sim/sim_state.h`): no effect if `id >= 64`.
+#[inline(always)]
+pub fn law_mask_set(m: &mut LawMask, id: u8) {
+    if id < 64 {
+        m.w[(id >> 5) as usize] |= 1u32 << (id & 31);
     }
 }
 
@@ -82,6 +90,36 @@ pub const PM_COUNT: u8 = 3;
 pub const PM_NONE: u8 = PM_COUNT;
 pub const PM_OPPOSITION: u8 = PM_COUNT + 1;
 
+// Difficulties (DIFF_*, `sim/ids_v1.h`).
+pub const DIFF_FACILE: u8 = 0;
+pub const DIFF_NORMAL: u8 = 1;
+pub const DIFF_DIFFICILE: u8 = 2;
+pub const DIFF_COUNT: u8 = 3;
+
+// Campaign themes (THEME_*, `sim/ids_v1.h`; THEME_NONE, `sim/sim_state.h`).
+pub const THEME_EMPLOI: u8 = 0;
+pub const THEME_SECURITE: u8 = 1;
+pub const THEME_POUVOIR_ACHAT: u8 = 2;
+pub const THEME_ECOLOGIE: u8 = 3;
+pub const THEME_SANTE_RETRAITES: u8 = 4;
+pub const THEME_COUNT: u8 = 5;
+pub const THEME_NONE: u8 = THEME_COUNT;
+
+// Game status (STATUS_*).
+pub const STATUS_PLAYING: u8 = 0;
+pub const STATUS_DESTITUE: u8 = 1;
+pub const STATUS_COUNT: u8 = 2;
+
+// Impeachment procedure (IMPEACH_*).
+pub const IMPEACH_NONE: u8 = 0;
+pub const IMPEACH_DEFENSE: u8 = 1;
+
+// Defences during the procedure (DEFENSE_*, bits of `Country::impeach_def`).
+pub const DEFENSE_TV: u8 = 0;
+pub const DEFENSE_SACRIFICE: u8 = 1;
+pub const DEFENSE_NEGOCIER: u8 = 2;
+pub const DEFENSE_COUNT: u8 = 3;
+
 // Seats of the Assemblée nationale and of the Sénat.
 pub const SEATS_TOTAL: u16 = 577;
 pub const SEATS_MAJORITY: u16 = 289;
@@ -104,6 +142,13 @@ pub const CP_MAX: i16 = 15;
 
 pub const REG_COUNT: usize = 13;
 pub const SIM_MAX_PENDING: usize = 8;
+// Budget presets (BUDGET_*, `sim/ids_v1.h`); BUDGET_PERSO: custom plan (`Country::budget`).
+pub const BUDGET_RIGUEUR: u8 = 0;
+pub const BUDGET_EQUILIBRE: u8 = 1;
+pub const BUDGET_RELANCE: u8 = 2;
+pub const BUDGET_COUNT: u8 = 3;
+pub const BUDGET_PERSO: u8 = BUDGET_COUNT;
+
 // Budget lines (`sim/ids_v1.h`): 4 spendings, then 2 taxes; levels -2..+2.
 pub const BUD_SOCIAL: usize = 0;
 pub const BUD_EDUCATION: usize = 1;
@@ -194,6 +239,12 @@ pub fn sim_clamp(v: i32, lo: i16, hi: i16) -> i16 {
     } else {
         v as i16
     }
+}
+
+/// `sim_gauge_add` (sim_state.h:180-183): adds points to a 0..100 gauge.
+#[inline(always)]
+pub fn sim_gauge_add(gauge: &mut u8, d: i16) {
+    *gauge = sim_clamp(*gauge as i32 + d as i32, 0, GAUGE_MAX) as u8;
 }
 
 /// `sim_abs16`: like the C, `i16::MIN` stays `i16::MIN`.

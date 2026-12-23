@@ -27,17 +27,13 @@ fn main() -> ExitCode {
         eprintln!("scan68k: cannot read stdin: {e}");
         return ExitCode::from(2);
     }
-    if !text.contains("file format") {
-        eprintln!("scan68k: input is not an objdump listing");
-        return ExitCode::from(2);
-    }
-    if scan68k::count_instructions(&text) == 0 {
-        eprintln!(
-            "scan68k: no instruction decoded in the listing (empty library or wrong objdump format)"
-        );
-        return ExitCode::from(2);
-    }
-    let findings = scan68k::scan(&text, checks);
+    let findings = match scan68k::check_listing(&text, checks) {
+        Ok(findings) => findings,
+        Err(e) => {
+            eprintln!("scan68k: {e}");
+            return ExitCode::from(2);
+        }
+    };
     let mut out = io::stdout().lock();
     for f in &findings {
         // A closed pipe is not worth a panic: the exit status carries the verdict.

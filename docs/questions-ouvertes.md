@@ -14,3 +14,9 @@ Décisions non bloquantes prises par défaut, à relire par l'utilisateur quand 
 - **Où tourne `llc`** : par défaut, binaires recopiés d'OVH vers le conteneur de développement au même chemin
   (`~/other/opt/llvm-m68k/bin`, variable du Makefile) ; s'ils n'y tournent pas, `make core68k` passe par
   `ovh-other`.
+
+## 2026-12-22 — données des événements pendant le palier 1
+
+- **Garder `events_data.c` en C jusqu'au palier 2 ?** Par défaut, oui : ce fichier est généré, et le Rust lit sa table
+  sans la recopier (`docs/research/plan-groupe-3.md`, section 2). Autre choix : écrire dès maintenant le générateur Rust
+  prévu au palier 2, ce qui retarderait le groupe 3 sans changer le jeu.

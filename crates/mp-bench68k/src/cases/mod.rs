@@ -8,6 +8,8 @@ use crate::{Bench, COUNTRY_WORDS, Differs, MODULES, State};
 #[cfg(not(target_os = "none"))]
 use mp_ffi as _;
 
+use mp_core::sim_state::{GRP_COUNT, PendingLaw, SIM_MAX_PENDING, STATUS_PLAYING};
+
 /// Both sides of the comparison, called through the C ABI: the reference (`ref_*`) and the export of `mp-ffi`.
 macro_rules! sides {
     ($($name:ident / $reference:ident ( $($arg:ident : $ty:ty),* ) $(-> $ret:ty)?;)*) => {
@@ -19,25 +21,41 @@ macro_rules! sides {
 }
 
 // Alphabetical, here and in `RUNNERS`: modules added in parallel then rarely touch the same lines.
+mod actions;
+mod budget;
+mod cohab;
 mod economy;
 mod effects;
+mod election;
+mod events;
+mod institutions;
+mod laws;
 mod opinion;
 mod parliament;
 mod regions;
 mod rng;
 mod senate;
+mod sim;
 
 type Outcome = Result<(), Differs>;
 type Runner = fn(&mut Bench) -> Outcome;
 
 const RUNNERS: &[(&str, Runner)] = &[
+    ("actions", actions::run),
+    ("budget", budget::run),
+    ("cohab", cohab::run),
     ("economy", economy::run),
     ("effects", effects::run),
+    ("election", election::run),
+    ("events", events::run),
+    ("institutions", institutions::run),
+    ("laws", laws::run),
     ("opinion", opinion::run),
     ("parliament", parliament::run),
     ("regions", regions::run),
     ("rng", rng::run),
     ("senate", senate::run),
+    ("sim", sim::run),
 ];
 
 /// The runners in the order of [`MODULES`]; a module of `symbols.txt` without one does not compile. Built at compile
@@ -115,6 +133,14 @@ impl Sweep {
         if c.turns_per_year == 0 {
             c.turns_per_year = 1;
         }
+        // Beyond the queue, the C reads out of the array.
+        if c.n_pending as usize > SIM_MAX_PENDING {
+            c.n_pending %= SIM_MAX_PENDING as u8 + 1;
+        }
+        // It indexes the table of orientations in `cohab`.
+        if c.cohab_group >= GRP_COUNT {
+            c.cohab_group %= GRP_COUNT;
+        }
         s
     }
 
@@ -177,6 +203,30 @@ impl Sweep {
         c.pm = self.below(4) as u8;
         c.mandate = self.below(2) as u8;
         c.cohab = self.below(2) as u8;
+        // Derived generator, this one is left untouched: the modules written before these fields keep their draws.
+        let mut d = Sweep((self.0 ^ 0x5851_F42D) | 1);
+        // Mostly a running game, else almost every call answers "game over".
+        c.status = if d.below(16) == 0 {
+            d.next() as u8
+        } else {
+            STATUS_PLAYING
+        };
+        c.last_event = d.below(53) as u8;
+        c.n_pending = d.below(SIM_MAX_PENDING as u32 + 1) as u8;
+        for p in &mut c.pending {
+            // The 40 laws and four unknown ones.
+            *p = PendingLaw {
+                law: d.below(44) as u8,
+                turns_left: d.below(4) as u8,
+            };
+        }
+        c.referendum_done = (d.below(4) == 0) as u8;
+        // One time out of four, the prime minister has already been replaced this year.
+        c.reshuffle_year = if d.below(4) == 0 {
+            (c.turn / c.turns_per_year).wrapping_add(1)
+        } else {
+            d.below(8) as u8
+        };
         s
     }
 }
@@ -190,6 +240,8 @@ fn bound_states() -> [State; 4] {
         if c.turns_per_year == 0 {
             c.turns_per_year = 4;
         }
+        c.n_pending = c.n_pending.min(SIM_MAX_PENDING as u8);
+        c.cohab_group = c.cohab_group.min(GRP_COUNT - 1);
         s
     })
 }

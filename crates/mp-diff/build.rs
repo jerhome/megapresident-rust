@@ -43,21 +43,128 @@ const RENAMED: &[&[&str]] = &[
         "sim_quarter_tick",
         "sim_year",
         "sim_step",
+        "sim_mandate_over",
+        "sim_law_adopt",
+        "sim_change_pm",
+        "sim_quarter",
+        "sim_pillar_progress",
+        "sim_theme_bonus",
     ],
-    // budget.c (leaves)
+    // sim.c (the rest of the module: the game turn)
+    &[
+        "sim_init_ex",
+        "sim_election_due",
+        "sim_game_over",
+        "sim_law_cost",
+        "sim_propose_law",
+        "sim_can_force_law",
+        "sim_force_law",
+        "sim_tv_flop_chance",
+        "sim_tv_available",
+        "sim_tv",
+        "sim_cp_gain",
+        "sim_cp_turns_to_next",
+        "sim_end_turn",
+        "sim_set_theme",
+        "sim_start_second_mandate",
+        "sim_score_first",
+        "sim_score_total",
+    ],
+    // election.c
+    &[
+        "cand_orientation",
+        "sim_player_orientation",
+        "election_opponents",
+        "sim_campaign_popularity",
+        "sim_election",
+        "sim_mandate_score",
+    ],
+    // cohab.c
+    &[
+        "sim_cohabitation",
+        "sim_law_sovereign",
+        "sim_cohab_camp",
+        "cohab_start",
+        "cohab_end",
+        "sim_cohab_next_law",
+        "cohab_government_quarter",
+    ],
+    // actions.c
+    &[
+        "sim_referendum_check",
+        "sim_referendum_preview",
+        "sim_referendum",
+        "sim_reshuffle_check",
+        "sim_reshuffle",
+    ],
+    // events.c and events_data.c
+    &[
+        "event_defs",
+        "event_get",
+        "events_done_get",
+        "events_done_set",
+        "events_var_value",
+        "events_cond_ok",
+        "events_eligible",
+        "events_chance_pct",
+        "events_draw",
+        "events_choose",
+    ],
+    // laws.c
+    &[
+        "law_defs",
+        "law_get",
+        "law_cost",
+        "law_delay_turns",
+        "law_is_adopted",
+        "law_pending_turns",
+        "law_can_propose",
+        "law_process_pending",
+    ],
+    // budget.c
     &[
         "sim_budget_current_plan",
         "sim_plan_deficit",
         "sim_plan_growth",
         "sim_plan_tension",
         "sim_plan_opinion",
+        "sim_budget_due",
+        "sim_budget_preset_plan",
+        "sim_budget_plan_preset",
+        "sim_budget_plan_clamp",
+        "sim_plan_orientation",
+        "sim_budget_line_opinion",
+        "sim_plan_pillar",
+        "sim_plan_insincere_malus",
+        "sim_budget_plan_preview",
+        "sim_budget_senate_amend_line",
+        "sim_budget_plan_vote",
+        "sim_budget_plan_force",
+        "sim_budget_amended_line",
+        "sim_budget_definitive_reading",
+        "sim_budget_reconduct_plan",
+        "sim_cohab_plan",
+        "sim_cohab_set_defense",
+        "budget_quarter_update",
+        "budget_set_current",
+        "budget_year_close",
     ],
-    // institutions.c (leaves)
+    // institutions.c
     &[
         "sim_in_bloc",
         "sim_bloc_seats",
         "sim_has_majority",
         "sim_impeach_votes",
+        "sim_legislatives",
+        "sim_can_dissolve",
+        "sim_dissolve",
+        "sim_opposition_seats",
+        "sim_censure_threat",
+        "sim_censure_votes",
+        "sim_impeach_pending",
+        "sim_defense_available",
+        "sim_defend",
+        "inst_end_turn_quarter",
     ],
     // opinion.c
     &["sim_opinion_target", "sim_opinion_update"],
@@ -96,6 +203,25 @@ const PREFIX: &str = "ref_";
 const SHIM: &str = r#"#include "sim/sim_state.h"
 #include "sim/regions.h"
 #include "sim/parliament.h"
+#include "sim/events.h"
+#include "sim/laws.h"
+#include "sim/actions.h"
+#include "sim/institutions.h"
+#include "sim/election.h"
+#include "sim/sim.h"
+u32 ref_sizeof_sim_setup(void) { return (u32)sizeof(SimSetup); }
+u32 ref_sizeof_turn_report(void) { return (u32)sizeof(TurnReport); }
+u32 ref_sizeof_election_result(void) { return (u32)sizeof(ElectionResult); }
+void ref_sim_gauge_add(u8 *g, s16 d) { sim_gauge_add(g, d); }
+#include "sim/budget.h"
+u32 ref_sizeof_budget_plan(void) { return (u32)sizeof(BudgetPlan); }
+u32 ref_sizeof_legislative_result(void) { return (u32)sizeof(LegislativeResult); }
+u32 ref_sizeof_ref_result(void) { return (u32)sizeof(RefResult); }
+u32 ref_sizeof_event_def(void) { return (u32)sizeof(EventDef); }
+u32 ref_evt_count(void) { return (u32)EVT_COUNT; }
+u32 ref_sizeof_law_def(void) { return (u32)sizeof(LawDef); }
+u32 ref_loi_count(void) { return (u32)LOI_COUNT; }
+void ref_law_mask_set(LawMask *m, u8 id) { law_mask_set(m, id); }
 u32 ref_sizeof_vote_result(void) { return (u32)sizeof(VoteResult); }
 s16 ref_sim_clamp(s32 v, s16 lo, s16 hi) { return sim_clamp(v, lo, hi); }
 s16 ref_sim_abs16(s16 v) { return sim_abs16(v); }
