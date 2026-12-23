@@ -141,3 +141,15 @@ Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
   rouge en 1,0 s.
 - Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
   tout avec `make -j3`.
+
+## Vérifications 68000 accélérées (2026-12-23)
+
+Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9adb).
+
+- `make partie68k` : les deux ROM tournent en même temps et l'écran final est capturé dès qu'il apparaît, au lieu de
+  deux attentes fixes de 110 s à la suite (242 s en tout). Résultat inchangé : 0 pixel de différence ; contre-épreuve
+  (`rng.c` modifié) rouge, 9 056 pixels.
+- `make banc68k` : file continue de deux émulateurs, modules les plus longs d'abord. Les 15 modules sont verts, mêmes
+  nombres de cas ; 148 s compilation de xtask comprise.
+- Nouveau, visible depuis que la durée est mesurée : la ROM hybride finit en 100 s, la ROM C en 72 s, à charge égale
+  (un seul essai, pas de 2 s). À mesurer précisément : le cœur Rust serait environ 40 % plus lent sur cette partie.
