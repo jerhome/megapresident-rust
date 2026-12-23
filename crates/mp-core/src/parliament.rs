@@ -91,7 +91,7 @@ pub fn parl_vote(c: &Country, law_orientation: i8, out: &mut VoteResult) {
 }
 
 /// Relations after a vote (parliament.c:49-63). Takes only the `VoteResult` fields that are
-/// read: `sim_force_law` leaves the others uninitialised (sim.c:263-265).
+/// read: the C `sim_force_law` leaves the others uninitialised (sim.c:263-265).
 #[inline(always)]
 pub fn parl_after_vote(
     c: &mut Country,

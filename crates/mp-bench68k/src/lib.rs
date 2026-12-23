@@ -30,8 +30,8 @@ mod report;
 pub use report::*;
 
 const COUNTRY_WORDS: usize = size_of::<Country>() / 4;
-/// Output area after the `Country`, compared like it: 32 bytes.
-const OUT_WORDS: usize = 8;
+/// Output area after the `Country`, compared like it: 48 bytes, for the 42 of a `TurnReport`.
+const OUT_WORDS: usize = 12;
 const WORDS: usize = COUNTRY_WORDS + OUT_WORDS;
 const _: () = assert!(size_of::<Country>().is_multiple_of(4) && align_of::<Country>() <= 4);
 

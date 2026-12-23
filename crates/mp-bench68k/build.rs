@@ -1,5 +1,5 @@
 //! PC build of the bench: compiles the whole C reference core (`out/ref` or `$MP_REF_DIR`), with the symbols of
-//! `symbols.txt` renamed `ref_*`. The other modules keep their names: `regions.c` needs `sim.c` and `laws.c`.
+//! `symbols.txt` renamed `ref_*`: every export of `mp-ffi`, the whole core being translated.
 //! For the 68000 nothing is compiled here: the reference is built by the GCC of SGDK.
 
 use std::path::{Path, PathBuf};

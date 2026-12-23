@@ -3,11 +3,15 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod actions;
 pub mod budget;
 pub mod cohab;
 pub mod economy;
 pub mod effects;
+pub mod election;
+pub mod events;
 pub mod institutions;
+pub mod laws;
 pub mod opinion;
 pub mod parliament;
 pub mod regions;

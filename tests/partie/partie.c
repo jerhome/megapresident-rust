@@ -228,6 +228,10 @@ static void act_laws(Drv *d, Country *c)
         note(d, law_can_propose(c, id));
         note(d, sim_can_force_law(c, id));
         note(d, sim_law_cost(c, id));
+        {   // pointer returned by Rust, then read by C (0 for an invalid id)
+            const LawDef *law = law_get(id);
+            note(d, law ? ((u32)law->cost << 8) | (u8)law->orientation : 0xFFFFFFFFu);
+        }
         zero(&vr, sizeof vr);
         if (pct(d, pol->force_pct)) {
             r = sim_force_law(c, id);

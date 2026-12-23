@@ -40,18 +40,22 @@ nightly. Décision : ADR 0007 ; plan et critères : `docs/research/plan-essai-ll
 3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7) ✅.
 4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ✅ (moins de 30 s par module).
 
-## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
+## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module ✅ (terminée le 2026-12-23)
 
-Ordre proposé, des feuilles vers le centre (dépendances à vérifier par `architecte-rust`) :
+Ordre fixé par `architecte-rust` d'après le graphe d'appels (`docs/research/plan-groupe-3.md`) :
 
 1. `rng` ✅, `effects` ✅, `regions` ✅ (exacts sur PC et sur 68000)
 2. `opinion` ✅, `economy` ✅, `parliament` ✅, `senate` ✅ (exacts sur PC et sur 68000 ; part de Rust 4,5 % → 10,4 %)
-3. `laws`, `events` (données encore générées en C), `actions`
-4. `budget`, `institutions`, `cohab`, `election`
-5. `sim` (le tour de jeu)
+3. `events` ✅ (données encore générées en C), `laws` ✅, `cohab` ✅, `actions` ✅
+4. `institutions` ✅, `election` ✅, `budget` ✅
+5. `sim` ✅ (le tour de jeu) ; part de Rust 10,4 % → 31,8 %
 
-Déjà traduits avec le groupe 2, car il en dépend : des feuilles de `budget`, `institutions` et `sim`, et une constante
-de `cohab`.
+Reste ouvert, non bloquant : le cœur Rust est 37 % plus lent que le C sur la partie de référence (environ 18 ms par
+tour). Avant le palier 3 : mesurer le tour le plus lourd, puis essayer `opt-level` 2 et 3 (vitesse, taille, pile).
+Objectif : 125 % du C au plus.
+
+Une fonction dont le module n'est pas encore traduit est écrite en Rust dans son module définitif, comparée au C, mais
+exportée seulement quand ce module est complet.
 
 Chaque module est **traduit** quand ses tests différentiels passent, que son banc 68000 est vert (ADR 0007) et que
 la partie de référence est identique.

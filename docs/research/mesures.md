@@ -160,3 +160,21 @@ Scanner propre sur le banc et sur `mp-ffi`.
 - Les sept modules sont verts ; `make check` vert ; `make partie` : traces identiques (36 parties, 1 411 tours).
 - `make partie68k` : 0 pixel de différence, 248 s.
 - Part de Rust (`cargo xtask ratio`) : 4,5 % avant le lot, 10,4 % après.
+
+## Vérifications 68000 accélérées (2026-12-23)
+
+Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9adb).
+
+- `make partie68k` : les deux ROM tournent en même temps et l'écran final est capturé dès qu'il apparaît, au lieu de
+  deux attentes fixes de 110 s à la suite (242 s en tout). Résultat inchangé : 0 pixel de différence ; contre-épreuve
+  (`rng.c` modifié) rouge, 9 056 pixels.
+- `make banc68k` : file continue de deux émulateurs, modules les plus longs d'abord. Les 15 modules sont verts, mêmes
+  nombres de cas ; 148 s compilation de xtask comprise.
+- Vitesse, visible depuis que la durée est mesurée : sur OVH sans autre travail de notre part, deux essais, la ROM C
+  finit en 71,1 et 71,8 s, la ROM hybride en 98,5 et 96,7 s (démarrage de l'émulateur compris, pas de 2 s). Le cœur
+  Rust est donc 37 % plus lent sur cette partie, soit environ 18 ms de plus par tour en moyenne (une image) ; le tour
+  le plus lourd n'est pas mesuré. Piste non essayée : `opt-level` (`"s"` aujourd'hui).
+- Validation du tout avec le `llc` `+pr233572+extload` (c85fb32) : `make check`, `make banc68k` (15 modules) et
+  `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
+- Pile maximale (`make pile`, 3cb9adb) : 882 octets en hybride, 1 042 en C, pour une réserve de 2 048.
+- Part de Rust (`cargo xtask ratio`) : 10,4 % avant la fusion du cœur, 31,8 % après.

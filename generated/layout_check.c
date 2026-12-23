@@ -4,8 +4,12 @@
 #include <stddef.h>
 
 #include "game/game_state.h"
+#include "sim/actions.h"
+#include "sim/budget.h"
 #include "sim/election.h"
+#include "sim/events.h"
 #include "sim/institutions.h"
+#include "sim/laws.h"
 #include "sim/parliament.h"
 #include "sim/regions.h"
 #include "sim/rng.h"
@@ -100,7 +104,7 @@ MP_FIELD(Country, bud_amend_from, 182, 1);
 MP_FIELD(Country, cohab_def_adj, 183, 1);
 MP_FIELD(Country, rng, 184, 4);
 
-/* TurnReport (sim/sim.h), C only */
+/* TurnReport (sim/sim.h), Rust mp_core::sim::TurnReport */
 MP_STRUCT(TurnReport, 42, 2);
 MP_FIELD(TurnReport, n_matured, 0, 1);
 MP_FIELD(TurnReport, matured, 1, 8);
@@ -121,7 +125,7 @@ MP_FIELD(TurnReport, senate_renewed, 28, 1);
 MP_FIELD(TurnReport, senate_before, 30, 10);
 MP_FIELD(TurnReport, senate_amend, 40, 1);
 
-/* ElectionResult (sim/election.h), C only */
+/* ElectionResult (sim/election.h), Rust mp_core::election::ElectionResult */
 MP_STRUCT(ElectionResult, 24, 2);
 MP_FIELD(ElectionResult, cand, 0, 5);
 MP_FIELD(ElectionResult, round1, 6, 10);
@@ -129,7 +133,7 @@ MP_FIELD(ElectionResult, finalist, 16, 2);
 MP_FIELD(ElectionResult, round2, 18, 4);
 MP_FIELD(ElectionResult, elected, 22, 1);
 
-/* LegislativeResult (sim/institutions.h), C only */
+/* LegislativeResult (sim/institutions.h), Rust mp_core::institutions::LegislativeResult */
 MP_STRUCT(LegislativeResult, 28, 2);
 MP_FIELD(LegislativeResult, seats_before, 0, 10);
 MP_FIELD(LegislativeResult, seats_after, 10, 10);
@@ -167,3 +171,52 @@ MP_FIELD(VoteResult, score, 6, 10);
 MP_FIELD(VoteResult, votes_pour, 16, 2);
 MP_FIELD(VoteResult, votes_contre, 18, 2);
 MP_FIELD(VoteResult, adopted, 20, 1);
+
+/* EventCond (sim/events.h), Rust mp_core::events::EventCond */
+MP_STRUCT(EventCond, 4, 2);
+MP_FIELD(EventCond, var, 0, 1);
+MP_FIELD(EventCond, op, 1, 1);
+MP_FIELD(EventCond, value, 2, 2);
+
+/* EventChoice (sim/events.h), Rust mp_core::events::EventChoice */
+MP_STRUCT(EventChoice, 13, 1);
+MP_FIELD(EventChoice, n_effects, 0, 1);
+MP_FIELD(EventChoice, effects, 1, 12);
+
+/* EventDef (sim/events.h), Rust mp_core::events::EventDef */
+MP_STRUCT(EventDef, 46, 2);
+MP_FIELD(EventDef, id, 0, 1);
+MP_FIELD(EventDef, weight, 1, 1);
+MP_FIELD(EventDef, cond, 2, 4);
+MP_FIELD(EventDef, n_choices, 6, 1);
+MP_FIELD(EventDef, choices, 7, 39);
+
+/* LawDef (sim/laws.h), Rust mp_core::laws::LawDef */
+MP_STRUCT(LawDef, 27, 1);
+MP_FIELD(LawDef, id, 0, 1);
+MP_FIELD(LawDef, cost, 1, 1);
+MP_FIELD(LawDef, delay_q, 2, 1);
+MP_FIELD(LawDef, orientation, 3, 1);
+MP_FIELD(LawDef, n_effects, 4, 1);
+MP_FIELD(LawDef, n_immediate, 5, 1);
+MP_FIELD(LawDef, effects, 6, 12);
+MP_FIELD(LawDef, immediate, 18, 8);
+MP_FIELD(LawDef, sovereign, 26, 1);
+
+/* RefResult (sim/actions.h), Rust mp_core::actions::RefResult */
+MP_STRUCT(RefResult, 14, 2);
+MP_FIELD(RefResult, yes_elec, 0, 10);
+MP_FIELD(RefResult, yes, 10, 2);
+MP_FIELD(RefResult, adopted, 12, 1);
+
+/* BudgetPlan (sim/budget.h), Rust mp_core::budget::BudgetPlan */
+MP_STRUCT(BudgetPlan, 6, 1);
+MP_FIELD(BudgetPlan, lvl, 0, 6);
+
+/* SimSetup (sim/sim.h), Rust mp_core::sim::SimSetup */
+MP_STRUCT(SimSetup, 8, 2);
+MP_FIELD(SimSetup, orientation, 0, 1);
+MP_FIELD(SimSetup, pm, 1, 1);
+MP_FIELD(SimSetup, difficulty, 2, 1);
+MP_FIELD(SimSetup, turns_per_year, 3, 1);
+MP_FIELD(SimSetup, seed, 4, 4);
