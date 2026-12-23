@@ -6,6 +6,9 @@ et l'ADR 0004 (« terminé » d'un module). Plan d'essai et critères mesurables
 **Amendement du 2026-12-22** (ticket #4) : le `llc` épinglé reçoit un correctif, celui de llvm/llvm-project#233572, pas
 encore fusionné par LLVM. Voir « Second bug » ci-dessous.
 
+**Amendement du 2026-12-23** : second correctif, écrit pour ce dépôt, pour les chargements étendus. Voir « Troisième
+bug » ci-dessous.
+
 ## Contexte
 
 Après la traduction de `effects` et `regions`, `make check` est vert (tests différentiels sur PC : 6,1 millions de
@@ -37,15 +40,17 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
 
 ## Décision
 
-1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), avec
-   le correctif `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
-   d'indice des tableaux locaux perdu), cible M68k seule, `Release` avec assertions activées. Construit **hors du
-   dépôt**, installé sur le poste (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH
-   (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`, `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier
-   `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572`) est écrit dans un fichier du dépôt, `tools/llvm-commit` (un
-   seul endroit, lu par `make core68k`) ; `make core68k` refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère.
-   La recette de construction est `cargo xtask llvm-m68k DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un
-   accès indexé dans les deux fonctions de `tools/llvm/frame-index.ll` (contrôle seul : `--check LLC`).
+1. **`llc` de LLVM main épinglé par commit.** Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` (2026-12-20), avec les
+   correctifs `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
+   d'indice des tableaux locaux perdu) et `tools/llvm/m68k-extending-load.patch` (chargements étendus), cible M68k
+   seule, `Release` avec assertions activées. Construit **hors du dépôt**, installé sur le poste
+   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`,
+   `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572+extload`)
+   est écrit dans un fichier du dépôt, `tools/llvm-commit` (un seul endroit, lu par `make core68k`) ; `make core68k`
+   refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère. La recette de construction est `cargo xtask llvm-m68k
+   DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un accès indexé dans les deux fonctions de
+   `tools/llvm/frame-index.ll` et lit la bonne largeur dans les 27 fonctions de `tools/llvm/extending-load.ll`
+   (contrôle seul : `--check LLC`).
 2. **On garde la nightly épinglée** (ADR 0002) pour tout le reste : analyse, optimisation du code intermédiaire,
    tests sur PC.
 3. **Chaîne de `make core68k`** : rustc produit **un seul module LLVM en bitcode** (LTO complète, `core` compris
@@ -85,6 +90,31 @@ quand le commit épinglé le contient.
   peut revenir dans chaque module, y compris dans le banc.
 - **Le scanner ne voit pas ce bug** : un accès à la case 0 est une instruction valide. Seul le banc 68000 le détecte.
 - Le banc est compilé par le même `llc` : après un changement de `llc`, tous les modules sont rejoués.
+
+## Troisième bug : chargement étendu lu trop large (2026-12-23)
+
+Trouvé par l'essai « Rust → SGDK ». Une valeur lue en 8 ou 16 bits, étendue (signée ou non) puis aussitôt rangée en 16
+ou 32 bits devient un seul `move` de la grande largeur, de mémoire à mémoire : l'extension disparaît, et les octets
+voisins sont copiés à sa place.
+
+**Cause** (`llvm/lib/Target/M68k/M68kInstrInfo.td`) : les motifs `Mxstoreloadi8_safe`, `Mxstoreloadi16_safe` et
+`Mxstoreloadi32_safe` acceptent tout `unindexedload`, donc aussi un chargement étendu. C'est une régression de
+llvm/llvm-project#175457 (`a6032d293c43`, 2026-01-31) : les motifs d'avant excluaient les extensions signées et non
+signées. Tous les modes d'adressage et `-O0` sont touchés.
+
+**Défaut voisin, même fichier** : `Mxloadi16` et `Mxloadi32` élargissent un chargement `volatile` aligné dont les bits
+hauts sont sans importance. C'est faux sur une machine gros-boutiste : la valeur se retrouve dans les octets de poids
+fort. Une lecture de registre matériel peut avoir cette forme.
+
+**Décision** : `tools/llvm/m68k-extending-load.patch` réserve ces cinq motifs aux chargements non étendus. LLVM main a
+les deux défauts au 2026-12-23, et aucun ticket ni PR n'a été trouvé ; rien n'a été signalé à LLVM. Le suffixe
+`+extload` s'ajoute à `tools/llvm-commit`.
+
+**Le cœur n'est pas touché** (mesuré le 2026-12-23, `trad-sim` 3cb9adb, 15 modules) : l'objet de `mp-ffi` est identique
+octet pour octet avec et sans le correctif. Celui du banc change à un seul endroit, dans `cases::events::cond_ok` : la
+première des trois entrées notées pour le rapport d'écart était fausse, pas les arguments des fonctions comparées.
+
+**Le scanner ne voit pas ce bug** : le `move` large est une instruction valide.
 
 ## Banc différentiel 68000 par module (exigence du processus)
 
@@ -167,8 +197,9 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 On revient à la génération de code de rustc, et cet ADR passe à « remplacé », quand **toutes** ces conditions
 tiennent :
 
-1. la nightly retenue embarque un LLVM qui contient `e7dd336e0f78`, le complément de #171703 et le correctif de
-   #233572 (LLVM 24 ou rétroportage dans la branche `rustc/*` de `rust-lang/llvm-project`) ;
+1. la nightly retenue embarque un LLVM qui contient `e7dd336e0f78`, le complément de #171703, le correctif de #233572
+   et un équivalent de `m68k-extending-load.patch` (LLVM 24 ou rétroportage dans la branche `rustc/*` de
+   `rust-lang/llvm-project`) ;
 2. `make core68k` sans `llc` (génération de code de rustc) passe le scanner du motif CCR et celui des `BRA.L` ;
 3. `make banc68k` est vert pour tous les modules traduits et `make partie68k` donne des écrans identiques.
 
