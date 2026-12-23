@@ -25,10 +25,12 @@ for _ in $(seq 100); do D=$(tr -d '\n' <"$DFILE"); [ -n "$D" ] && break; sleep 0
 export DISPLAY=:$D SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy
 "$BLASTEM" -r E "$ROM" >/dev/null 2>&1 & BPID=$!
 wid=""
-for _ in $(seq 100); do
+end=$((SECONDS + 60))  # A loaded machine may take more than 10 s to open the window.
+while [ "$SECONDS" -lt "$end" ]; do
   # A failure here is not final: BlastEm may replace its window while the tree is read.
   wid=$(xwininfo -root -tree 2>/dev/null | awk '/BlastEm/ {print $1; exit}') || wid=""
   [ -n "$wid" ] && break
+  kill -0 "$BPID" 2>/dev/null || { echo "BlastEm s'est arrêté au démarrage" >&2; exit 1; }
   sleep 0.1
 done
 [ -n "$wid" ] || { echo "fenêtre BlastEm introuvable" >&2; exit 1; }
