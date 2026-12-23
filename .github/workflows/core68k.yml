@@ -20,12 +20,13 @@ jobs:
     # A build of llc (cache miss) takes most of it.
     timeout-minutes: 180
     env:
-      LLVM_DIR: ${{ github.workspace }}/../llvm-m68k
+      # Absolute, without `..`: actions/cache/save refuses it with a mere warning, and nothing is saved.
+      LLVM_DIR: /home/runner/llvm-m68k
       # ccache makes the build that follows a small change of the patch incremental. CMake reads the two launchers from
       # the environment. The compiler is identified by its content: its date changes with each runner image.
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
-      CCACHE_DIR: ${{ github.workspace }}/../ccache
+      CCACHE_DIR: /home/runner/ccache
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 2G
     steps:
@@ -38,7 +39,7 @@ jobs:
         id: llc
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ github.workspace }}/../llvm-m68k/bin
+          path: /home/runner/llvm-m68k/bin
           key: llvm-m68k-ubuntu-24.04-${{ hashFiles('tools/llvm-commit', 'tools/llvm/**', 'tools/xtask/src/llvm_m68k.rs') }}
       # Newest compilation cache of this image, whatever the commit or the patch.
       - name: Restore ccache
@@ -46,7 +47,7 @@ jobs:
         id: ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ github.workspace }}/../ccache
+          path: /home/runner/ccache
           key: ccache-llvm-m68k-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-llvm-m68k-ubuntu-24.04-
       - name: Build the pinned llc
@@ -60,14 +61,14 @@ jobs:
         if: always() && steps.ccache.outputs.cache-primary-key != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ github.workspace }}/../ccache
+          path: /home/runner/ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
       # Saved before the steps that may fail: a red core68k must not cost another build of LLVM.
       - name: Save the pinned llc
         if: steps.llc.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ github.workspace }}/../llvm-m68k/bin
+          path: /home/runner/llvm-m68k/bin
           key: ${{ steps.llc.outputs.cache-primary-key }}
 
       - run: cargo xtask llvm-m68k --check "$LLVM_DIR/bin/llc"
