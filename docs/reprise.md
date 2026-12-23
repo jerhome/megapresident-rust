@@ -7,15 +7,15 @@
 - Palier 1 terminé : les 15 modules du cœur sont en Rust, fusionnés dans `socle` (2873f69) et validés sur OVH
   (`make check`, `make banc68k`, `make partie68k` à 0 pixel). Part de Rust : 31,8 %. `main` n'a pas encore reçu `socle`.
 - `llc` épinglé corrigé de trois bugs (ADR 0007), `tools/llvm-commit` finit par `+pr233572+extload`.
+- Ticket #5 fermé : `cargo xtask core68k` remplace les scripts shell de la compilation 68000.
 - `make partie68k` et `make banc68k` accélérés (`docs/research/mesures.md`).
 
 ## Prochaine action
 
 1. Ticket #3 (CI du `llc`, branche `ci-llc`) : lire la CI, la relancer une fois pour vérifier que le `llc` sort du cache
    (l'étape « Build the pinned llc » est sautée), fusionner dans `socle`, fermer le ticket.
-2. Ticket #5 (branche `xtask-core68k`, relue) : y fusionner `socle`, valider sur OVH, fusionner, fermer le ticket.
-3. Vitesse : le cœur Rust est 37 % plus lent que le C. Mesurer le tour le plus lourd, puis essayer `opt-level` 2 et 3.
-4. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
+2. Vitesse : le cœur Rust est 37 % plus lent que le C. Mesurer le tour le plus lourd, puis essayer `opt-level` 2 et 3.
+3. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
 
 ## À savoir
 
