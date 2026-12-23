@@ -1,0 +1,16 @@
+[package]
+name = "banc"
+description = "Rust side of the SGDK call bench (the C side is rom/src/c_side.c)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+sgdk-sys = { path = "../sgdk-sys" }
+
+[lints]
+workspace = true

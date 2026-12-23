@@ -1,0 +1,13 @@
+[package]
+name = "pilote"
+description = "Driver of the SGDK call bench: signature control, ROMs, emulator, comparison."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+syn = { version = "2", default-features = false, features = ["full", "parsing"] }
+
+[lints]
+workspace = true

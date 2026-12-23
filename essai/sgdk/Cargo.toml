@@ -1,0 +1,30 @@
+# Throwaway trial "Rust -> SGDK", step A (docs/research/plan-essai-sgdk.md). Its own workspace: outside `make check`
+# and never linked into the game ROM.
+[workspace]
+resolver = "3"
+members = ["sgdk-sys", "banc", "pilote"]
+
+[workspace.package]
+edition = "2024"
+version = "0.0.0"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.dev]
+panic = "abort"
+debug = "line-tables-only"
+
+# Same profile as the 68000 library of the game (ADR 0002).
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = false
+strip = false
