@@ -176,3 +176,5 @@ Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9ad
   le plus lourd n'est pas mesuré. Piste non essayée : `opt-level` (`"s"` aujourd'hui).
 - Validation du tout avec le `llc` `+pr233572+extload` (c85fb32) : `make check`, `make banc68k` (15 modules) et
   `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
+- Pile maximale (`make pile`, 3cb9adb) : 882 octets en hybride, 1 042 en C, pour une réserve de 2 048.
+- Part de Rust (`cargo xtask ratio`) : 10,4 % avant la fusion du cœur, 31,8 % après.
