@@ -172,3 +172,5 @@ Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9ad
   nombres de cas ; 148 s compilation de xtask comprise.
 - Nouveau, visible depuis que la durée est mesurée : la ROM hybride finit en 100 s, la ROM C en 72 s, à charge égale
   (un seul essai, pas de 2 s). À mesurer précisément : le cœur Rust serait environ 40 % plus lent sur cette partie.
+- Validation du tout avec le `llc` `+pr233572+extload` (c85fb32) : `make check`, `make banc68k` (15 modules) et
+  `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
