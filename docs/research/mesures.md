@@ -142,6 +142,25 @@ Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
 - Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
   tout avec `make -j3`.
 
+## Groupe 2 du cœur, avec le `llc` corrigé (2026-12-23, ticket #4)
+
+Sur OVH, `llc` `a3d24e4a4eb6+pr233572` (second bug de `llc`, indice des tableaux locaux : ADR 0007), arbre 6d64841.
+Scanner propre sur le banc et sur `mp-ffi`.
+
+| Module | Cas | Durée du banc 68000 |
+|---|---|---|
+| `rng` | 40 301 | 3,4 s |
+| `effects` | 41 372 | 5,0 s |
+| `regions` | 40 157 | 24,5 s |
+| `opinion` | 20 072 | 11,5 s |
+| `economy` | 10 004 | 3,8 s |
+| `parliament` | 70 675 | 6,0 s |
+| `senate` | 100 920 | 13,2 s |
+
+- Les sept modules sont verts ; `make check` vert ; `make partie` : traces identiques (36 parties, 1 411 tours).
+- `make partie68k` : 0 pixel de différence, 248 s.
+- Part de Rust (`cargo xtask ratio`) : 4,5 % avant le lot, 10,4 % après.
+
 ## Vérifications 68000 accélérées (2026-12-23)
 
 Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9adb).
