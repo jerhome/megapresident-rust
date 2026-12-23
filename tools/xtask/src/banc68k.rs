@@ -14,6 +14,8 @@ use crate::report::{
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin] [MODULE...]
@@ -38,6 +40,20 @@ pub(crate) const EXCEPTIONS: [&str; 10] = [
 /// 68000 at the master clock instead of a seventh of it: same instructions, but far fewer video lines and sound
 /// samples to emulate for the same work (3 to 5 times faster). BlastEm has no option for it, only this file.
 const BLASTEM_CONFIG: &str = "clocks {\n\tm68k_divider 1\n\tmax_cycles 3420\n}\n";
+
+/// Emulators at a time, no more: each one keeps a core busy.
+const EMULATORS: usize = 2;
+
+/// Modules started first, slowest first (measured on 2026-12-23): a long one started last would run alone. It only
+/// changes the duration; a module absent from the list runs after them.
+const SLOWEST: [&str; 6] = [
+    "sim",
+    "regions",
+    "budget",
+    "senate",
+    "events",
+    "institutions",
+];
 
 struct Options {
     lib: PathBuf,
@@ -116,31 +132,85 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     write_config(&home)?;
     let timeout = Duration::from_secs(timeout);
     let mut green = true;
-    // Two emulators at a time, no more: each one keeps a core busy.
-    for pair in options.modules.chunks(2) {
-        let results: Vec<_> = std::thread::scope(|scope| {
-            let threads: Vec<_> = pair
-                .iter()
-                .map(|&module| {
-                    let (blastem, rom, home, symbols) = (&blastem, &rom, &home, &symbols);
-                    scope.spawn(move || {
-                        let start = Instant::now();
-                        let outcome = play(blastem, rom, home, symbols, module, timeout);
-                        (module, outcome, start.elapsed())
-                    })
-                })
-                .collect();
-            threads.into_iter().map(|t| t.join()).collect()
-        });
-        for result in results {
-            let (module, outcome, time) = result.map_err(|_| "pilote interrompu (panique)")?;
-            let outcome = outcome?;
+    let finished = run_queue(
+        &slowest_first(&options.modules),
+        |module| {
+            let start = Instant::now();
+            let outcome = play(&blastem, &rom, &home, &symbols, module, timeout)?;
+            Ok((outcome, start.elapsed()))
+        },
+        |module, (outcome, time)| {
             println!("{}", describe(module, &outcome, time));
             green &= matches!(outcome, Outcome::Green(_));
-        }
+        },
+    )?;
+    if finished != options.modules.len() {
+        return Err(format!(
+            "{finished} verdicts pour {} modules",
+            options.modules.len()
+        ));
     }
     println!("VERDICT : {}", if green { "VERT" } else { "ROUGE" });
     Ok(green)
+}
+
+/// `modules` with those of [`SLOWEST`] in front, the others in their order.
+fn slowest_first(modules: &[usize]) -> Vec<usize> {
+    let mut modules = modules.to_vec();
+    modules.sort_by_key(|&m| {
+        SLOWEST
+            .iter()
+            .position(|&name| name == MODULES[m])
+            .unwrap_or(SLOWEST.len())
+    });
+    modules
+}
+
+/// Runs `job` on every module, [`EMULATORS`] at a time: a free place takes the next module at once. `done` gets each
+/// result as it comes. The first error (or panic) of a job stops the queue once the running ones are finished.
+/// Returns the number of results given to `done`.
+fn run_queue<T: Send>(
+    modules: &[usize],
+    job: impl Fn(usize) -> Result<T, String> + Sync,
+    mut done: impl FnMut(usize, T),
+) -> Result<usize, String> {
+    let next = AtomicUsize::new(0);
+    let (send, results) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..EMULATORS)
+            .map(|_| {
+                let (next, job, send) = (&next, &job, send.clone());
+                scope.spawn(move || {
+                    while let Some(&module) = modules.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        if send.send((module, job(module))).is_err() {
+                            break;
+                        }
+                    }
+                })
+            })
+            .collect();
+        drop(send);
+        let mut finished = 0;
+        let mut error = None;
+        for (module, result) in results {
+            match result {
+                Ok(value) => {
+                    finished += 1;
+                    done(module, value);
+                }
+                Err(e) => {
+                    next.store(modules.len(), Ordering::Relaxed);
+                    error.get_or_insert(e);
+                }
+            }
+        }
+        for worker in workers {
+            if worker.join().is_err() {
+                error.get_or_insert_with(|| "pilote interrompu (panique)".into());
+            }
+        }
+        error.map_or(Ok(finished), Err)
+    })
 }
 
 fn read(path: &Path) -> Result<String, String> {
@@ -572,6 +642,57 @@ mod tests {
         .unwrap_or_else(Outcome::Lost);
         drop(gdb);
         (outcome, thread.join().unwrap())
+    }
+
+    #[test]
+    fn queue_runs_every_module_once_and_refills_a_free_place() {
+        // The first job only ends once the four others are done: pairs would wait for ever.
+        let short = std::sync::Barrier::new(2);
+        let left = AtomicUsize::new(4);
+        let mut seen = Vec::new();
+        let finished = run_queue(
+            &[7, 1, 2, 3, 4],
+            |m| {
+                if m == 7 || left.fetch_sub(1, Ordering::SeqCst) == 1 {
+                    short.wait();
+                }
+                Ok(m * 10)
+            },
+            |m, v| seen.push((m, v)),
+        );
+        assert_eq!(finished, Ok(5));
+        seen.sort_unstable();
+        assert_eq!(seen, [(1, 10), (2, 20), (3, 30), (4, 40), (7, 70)]);
+    }
+
+    #[test]
+    fn queue_reports_errors_and_panics() {
+        let modules: Vec<usize> = (0..100).collect();
+        let started = AtomicUsize::new(0);
+        let job = |m: usize| {
+            started.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(5));
+            if m == 0 {
+                Err("rompu".to_string())
+            } else {
+                Ok(())
+            }
+        };
+        assert_eq!(run_queue(&modules, job, |_, ()| ()), Err("rompu".into()));
+        assert!(started.load(Ordering::SeqCst) < modules.len());
+        let panics =
+            |m: usize| -> Result<(), String> { if m == 1 { panic!("test") } else { Ok(()) } };
+        assert!(run_queue(&[0, 1], panics, |_, ()| ()).is_err());
+    }
+
+    #[test]
+    fn slowest_modules_start_first_and_none_is_lost() {
+        assert!(SLOWEST.iter().all(|name| MODULES.contains(name)));
+        let all: Vec<usize> = (0..MODULES.len()).collect();
+        let mut order = slowest_first(&all);
+        assert_eq!(MODULES[order[0]], "sim");
+        order.sort_unstable();
+        assert_eq!(order, all);
     }
 
     #[test]
