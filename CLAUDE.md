@@ -99,7 +99,7 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
 - `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
   `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
-  sans écran. Ajouter un module : `symbols.txt`, `NAMES` et `MODULES` (`report.rs`), `abi.rs`, `cases.rs`.
+  sans écran. Ajouter un module : `symbols.txt`, `src/cases/<module>.rs`, `src/cases/mod.rs`.
 - Contre-épreuve : `REF_DIR=<copie modifiée de out/ref> make diff|partie|partie68k|banc68k` doit échouer.
 - `make check` : test + test-hybrid + layout-check + core68k + rom + partie. **Terminé = `make check` vert**, et
   `make banc68k` vert pour un module du cœur (ADR 0007).
@@ -110,9 +110,11 @@ Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/r
 
 `llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier
 `LLVM_COMMIT` à côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
-`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation : `/workspace/other/llvm-m68k`
-(Dockerfile et script, ~1 h à 1 h 30). Commit attendu : `tools/llvm-commit` ; `make core68k` refuse un `LLVM_COMMIT`
-absent ou différent, et échoue si le défaut de `LLC` est introuvable (`LLC=` vide reste la contre-épreuve).
+`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation :
+`cargo xtask llvm-m68k DOSSIER` (~1 h à 1 h 30), qui applique `tools/llvm/m68k-frame-index.patch`
+(llvm/llvm-project#233572) ; `--check LLC` contrôle un `llc` déjà construit. Commit attendu : `tools/llvm-commit`
+(`<sha>+pr233572`) ; `make core68k` refuse un `LLVM_COMMIT` absent ou différent, et échoue si le défaut de `LLC` est
+introuvable (`LLC=` vide reste la contre-épreuve).
 
 ## Agent skills
 

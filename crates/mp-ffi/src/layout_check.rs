@@ -4,6 +4,7 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
 use mp_core::sim_state::Country;
@@ -125,3 +126,11 @@ check_field!(RegionProfile, weight, 0, 5);
 check_field!(RegionProfile, sens, 5, 6);
 check_field!(RegionProfile, sens_unemp, 11, 1);
 check_field!(RegionProfile, pop_share, 12, 2);
+
+// VoteResult (sim/parliament.h)
+check_struct!(VoteResult, 22, 2);
+check_field!(VoteResult, pour, 0, 5);
+check_field!(VoteResult, score, 6, 10);
+check_field!(VoteResult, votes_pour, 16, 2);
+check_field!(VoteResult, votes_contre, 18, 2);
+check_field!(VoteResult, adopted, 20, 1);

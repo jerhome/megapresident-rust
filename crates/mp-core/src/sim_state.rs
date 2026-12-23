@@ -68,6 +68,25 @@ pub const GRP_G4: u8 = 3;
 pub const GRP_G5: u8 = 4;
 pub const GRP_COUNT: u8 = 5;
 
+// Player orientation (ORIENT_*).
+pub const ORIENT_GAUCHE: u8 = 0;
+pub const ORIENT_CENTRE: u8 = 1;
+pub const ORIENT_DROITE: u8 = 2;
+pub const ORIENT_COUNT: u8 = 3;
+
+// Prime ministers (PM_*, `sim/ids_v1.h`; PM_NONE and PM_OPPOSITION, `sim/sim_state.h`).
+pub const PM_TECHNOCRATE: u8 = 0;
+pub const PM_RASSEMBLEUR: u8 = 1;
+pub const PM_REFORMATEUR: u8 = 2;
+pub const PM_COUNT: u8 = 3;
+pub const PM_NONE: u8 = PM_COUNT;
+pub const PM_OPPOSITION: u8 = PM_COUNT + 1;
+
+// Seats of the Assemblée nationale and of the Sénat.
+pub const SEATS_TOTAL: u16 = 577;
+pub const SEATS_MAJORITY: u16 = 289;
+pub const SENATE_SEATS: u16 = 348;
+
 // Bounds, in internal units.
 pub const OPINION_MIN: i16 = 0;
 pub const OPINION_MAX: i16 = 1000;
@@ -85,8 +104,16 @@ pub const CP_MAX: i16 = 15;
 
 pub const REG_COUNT: usize = 13;
 pub const SIM_MAX_PENDING: usize = 8;
-/// Budget lines (`BUD_LINES` in `sim/ids_v1.h`).
+// Budget lines (`sim/ids_v1.h`): 4 spendings, then 2 taxes; levels -2..+2.
+pub const BUD_SOCIAL: usize = 0;
+pub const BUD_EDUCATION: usize = 1;
+pub const BUD_SECURITE: usize = 2;
+pub const BUD_TRANSITION: usize = 3;
+pub const BUD_IMPOT_MENAGES: usize = 4;
+pub const BUD_IMPOT_ENTREPRISES: usize = 5;
 pub const BUD_LINES: usize = 6;
+pub const BUD_LVL_MIN: i8 = -2;
+pub const BUD_LVL_MAX: i8 = 2;
 
 /// Country state (`Country` in `sim/sim_state.h`), 188 bytes on the 68000.
 #[repr(C)]
@@ -167,4 +194,10 @@ pub fn sim_clamp(v: i32, lo: i16, hi: i16) -> i16 {
     } else {
         v as i16
     }
+}
+
+/// `sim_abs16`: like the C, `i16::MIN` stays `i16::MIN`.
+#[inline]
+pub fn sim_abs16(v: i16) -> i16 {
+    v.wrapping_abs()
 }

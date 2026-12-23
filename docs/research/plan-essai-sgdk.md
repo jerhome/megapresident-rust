@@ -264,9 +264,11 @@ Repli général, du moins au plus coûteux pour la part de Rust :
 
 ## 4. Indicateur
 
-`scripts/rust_ratio.sh` (option `--value` pour le seul pourcentage) :
+`cargo xtask ratio` (option `--value` pour le seul pourcentage),
+après `make ref` :
 
-- **numérateur** : lignes de code Rust de `crates/`, hors fichiers générés, tests et `mp-diff` ;
+- **numérateur** : lignes de code Rust de `crates/`, hors fichiers générés, tests et bancs de test
+  (`mp-diff`, `mp-bench68k`) ;
 - **dénominateur** : ce numérateur plus les lignes de C de la référence non traduites (`.c` et `.h` de `src/`),
   hors fichiers générés (marqueur en tête de fichier, 1 586 lignes) et hors `src/boot/` ;
 - une ligne de code est une ligne non vide qui n'est pas qu'un commentaire ;

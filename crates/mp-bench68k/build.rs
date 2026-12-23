@@ -4,6 +4,11 @@
 
 use std::path::{Path, PathBuf};
 
+// The parser of `symbols.txt`, shared with the bench and its driver.
+#[allow(dead_code)]
+#[path = "src/report.rs"]
+mod report;
+
 fn c_files(dir: &Path) -> Vec<PathBuf> {
     let entries = std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("{}: {e}; run `make ref` first", dir.display()));
@@ -19,6 +24,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=MP_REF_DIR");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=symbols.txt");
+    println!("cargo:rerun-if-changed=src/report.rs");
     if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "none" {
         return;
     }
@@ -27,11 +33,8 @@ fn main() {
     let src = root.join(ref_dir).join("src");
     let mut build = cc::Build::new();
     build.include(&src).std("c99").opt_level(1).warnings(false);
-    let symbols = std::fs::read_to_string("symbols.txt").unwrap();
-    for line in symbols.lines().filter(|l| !l.starts_with('#')) {
-        for s in line.split_whitespace().skip(1) {
-            build.define(s, format!("ref_{s}").as_str());
-        }
+    for (_, s) in report::NAMES {
+        build.define(s, format!("ref_{s}").as_str());
     }
     for dir in ["sim", "content"] {
         println!("cargo:rerun-if-changed={}", src.join(dir).display());
