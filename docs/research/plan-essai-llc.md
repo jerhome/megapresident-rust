@@ -9,7 +9,7 @@ une ROM hybride exacte, puis rendre le banc 68000 permanent. Rédigé le 2026-12
 - `make check` vert ; `make partie68k` rouge (36 parties divergentes, plantage) ; banc 68000 jetable de `effects`
   rouge (`/tmp/claude-1000/s/621406689111/scratchpad/banc68k/run.sh`, ~15 s, à recopier : le dossier est jetable).
 - Trois motifs CCR connus dans `mp_core::effects::sim_apply_effect` (ADR 0007, Contexte).
-- `llc` : construction en cours sur OVH (`~/other/opt/llvm-m68k/build.sh`), 1 908 étapes `ninja`, 4 cœurs.
+- `llc` : construit sur OVH, 1 908 étapes `ninja`, 4 cœurs.
 
 ## 2. Recette de `llc`
 
