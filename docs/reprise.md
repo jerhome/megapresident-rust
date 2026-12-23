@@ -13,7 +13,8 @@
 
 ## Prochaine action
 
-1. Vitesse : le cœur Rust est 37 % plus lent que le C. Mesurer le tour le plus lourd, puis essayer `opt-level` 2 et 3.
+1. Ticket #10, vitesse : le cœur Rust est 37 % plus lent que le C. Mesurer le tour le plus lourd, puis essayer
+   `opt-level` 2 et 3.
 2. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
 
 ## À savoir
