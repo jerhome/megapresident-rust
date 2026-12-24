@@ -23,7 +23,7 @@ debug = "line-tables-only"
 # Same profile as the 68000 library of the game (ADR 0002).
 [profile.release]
 panic = "abort"
-opt-level = "s"
+opt-level = 2
 lto = true
 codegen-units = 1
 debug = false

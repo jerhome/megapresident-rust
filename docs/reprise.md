@@ -1,6 +1,6 @@
 # Point de reprise
 
-État au 2026-12-24, 13:35. À vérifier avec `git log` et `gh issue list` avant de travailler.
+État au 2026-12-24, 13:55. À vérifier avec `git log` et `gh issue list` avant de travailler.
 
 ## Fait
 
@@ -20,7 +20,9 @@
 
 ## Prochaine action
 
-1. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
+1. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : étape A réussie le 2026-12-24 ; l'étape B attend
+   l'accord de l'utilisateur.
+2. PR #12 (`socle` vers `main`, brouillon, CI verte) : fusion à décider par l'utilisateur.
 
 ## À savoir
 

@@ -1,40 +1,42 @@
-# Reprise : essai « Rust → SGDK », étape A
+# Essai « Rust → SGDK » : étape A réussie
 
-Arrêté le 2026-12-23, rien n'est commité. Plan : `docs/research/plan-essai-sgdk.md`.
+Terminée le 2026-12-24 (`socle` 801bbe6, `llc` `a3d24e4a4eb6…+pr233572+extload`, `opt-level = 2`). Plan et critères :
+`docs/research/plan-essai-sgdk.md`. Suite : étape B (saisie, texte et écran d'aide en Rust dans la vraie ROM), à
+lancer avec l'accord de l'utilisateur.
 
-## Fait
+## Contenu
 
-- `sgdk-sys/` : liaisons directes, sans intermédiaire C ; `banc/` : côté Rust ; `rom/src/` : côté C ; `pilote/` :
-  génère les 320 ressources, fait contrôler 49 déclarations par GCC, construit et compare deux ROM.
-- fmt, clippy (PC et 68000) et 5 tests du pilote : verts (lancer `generer` avant clippy).
+`sgdk-sys/` : liaisons directes, sans intermédiaire C ; `banc/` : côté Rust ; `rom/src/` : côté C ; `pilote/` : génère
+les 320 ressources, fait contrôler 49 déclarations par GCC, construit et compare deux ROM.
 
-## Exécuté, tout en PROVISOIRE (`llc` a3d24e4a4eb6, sans le correctif #233572)
+## Résultats
 
-- `verifier` : **ROUGE**. Mémoire vidéo, couleurs, registres et 23 valeurs sur 27 identiques ; 4 valeurs fausses
-  (bug LLVM ci-dessous). Avec un contournement temporaire, retiré depuis : 0 écart.
-- 100 `bench_draw` : Rust à 117,5 % du C (critère : 125 %). `VDP_setTileMapXY` seul : 206,8 %, car GCC l'intègre.
-- RAM statique : -4 octets. scan68k propre, 0 `R_68K_PC16`, 0 symbole de `compiler_builtins`.
-- `contre-epreuve` : VERT, 5 fautes sur 5 avec le résultat attendu.
+| Critère | Résultat |
+|---|---|
+| Valeurs, mémoire vidéo, couleurs, registres | 27 valeurs sur 27 et 65 536 octets : 0 écart |
+| Captures (3 C, 3 Rust, 12 s après le lancement, sur OVH) | les 6 identiques, 0 pixel |
+| 100 `bench_draw` (125 % du C au plus) | 118,4 % |
+| RAM statique (C + 64 octets au plus) | -4 octets |
+| Liens | scan68k propre, 0 `R_68K_PC16`, 0 symbole de `compiler_builtins` |
+| Signatures et structures contre `/sgdk/inc` | conformes ; contre-épreuve : 5 fautes sur 5 avec le résultat attendu |
 
-## Découverte : troisième bug LLVM M68k
+- Code : 2 832 octets de plus que le C (`_etext`), pas de critère à cette étape.
+- Hors critère, `VDP_setTileMapXY` seul : 206,8 % du C, car GCC l'intègre (`libmd.a` est en LTO) et pas Rust. À
+  l'étape B, écrire les tuiles par ligne (`VDP_setTileMapDataRow`) plutôt qu'une par une.
+- Le troisième bug LLVM trouvé par cet essai (lecture `u16` élargie puis rangée, exemple minimal : `ext-load-store.ll`)
+  est corrigé dans le `llc` épinglé (`tools/llvm/m68k-extending-load.patch`) : c'était la cause des 4 valeurs fausses.
 
-Une lecture `u16` élargie en `u32` puis aussitôt rangée en mémoire devient un seul `move.l` : valeur fausse. Exemple
-minimal : `ext-load-store.ll`. Vu aussi avec le `llc` de rustc, et en signé, 8 vers 16 et 8 vers 32 bits. #233572 ne
-semble pas le corriger (correctif lu, pas essayé) ; scan68k ne le voit pas. Recherche approximative dans le bitcode de
-`mp-ffi` (3cb9adb) : aucune occurrence ; dans celui du banc de wt12 : 7 candidats, non examinés.
-
-## Reste pour l'étape A
-
-1. Relancer avec le `llc` corrigé ; sans doute encore rouge tant que le troisième bug n'est pas traité.
-2. Captures (3 C, 3 Rust) : aucune obtenue (Xvfb absent du Mac ; essai en conteneur interrompu, X `BadWindow`).
+## Rejouer
 
 Depuis la racine, avec `LLC`, `BLASTEM` et `REF_DIR` (arbre de `make ref`) définis :
 
     cargo run --release --manifest-path essai/sgdk/Cargo.toml -p pilote -- verifier
 
-Puis la même avec `contre-epreuve`, et `captures`. `--provisoire` avant la commande accepte un autre `llc`.
+Puis la même avec `contre-epreuve`, et `captures` (Xvfb et ImageMagick, donc OVH ; seules les deux ROM sont à y
+copier). `--provisoire` avant la commande accepte un autre `llc`. Lancer `generer` avant clippy.
 
 ## Pièges
 
-- Mac : `realpath` manque aux scripts ; en mettre un dans le `PATH`, hors du dépôt, qui ignore `-m`.
 - Un argument `u16` déclaré `u32` ne se voit pas à l'exécution (emplacement de 4 octets) : seul le contrôle le voit.
+- `verifier` après `contre-epreuve` était rouge à tort : Cargo reprenait le `sgdk-sys` de la copie fautive. Le pilote
+  nettoie maintenant les deux crates avant chaque construction.

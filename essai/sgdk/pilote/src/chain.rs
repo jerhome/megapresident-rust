@@ -342,7 +342,7 @@ impl Chain {
         }
     }
 
-    /// `banc` for the 68000: the steps of `scripts/core68k.sh`, which only builds the packages of the main workspace.
+    /// `banc` for the 68000: the steps of `cargo xtask core68k`, which only builds the packages of the main workspace.
     pub fn library(&self, sources: &Path) -> Result<Object, String> {
         self.check_llc()?;
         let target = self.out.join("target");
@@ -361,7 +361,8 @@ impl Chain {
                 .arg(&target);
             c
         };
-        succeed(cargo("clean").arg("-q"))?;
+        // Both crates: Cargo takes those of a faulty copy, more recent, for those of the real sources.
+        succeed(cargo("clean").args(["-q", "-p", "sgdk-sys"]))?;
         succeed(cargo("rustc").args([
             "-q",
             "-j2",
@@ -415,15 +416,20 @@ impl Chain {
                 .args([&archive, &object]),
         )?;
 
-        let scan = run(Command::new(self.root.join("scripts/scan68k.sh"))
-            .arg(&archive)
-            .current_dir(&self.root))?;
-        print!("{}", String::from_utf8_lossy(&scan.stdout));
-        let scan = match scan.status.code() {
-            Some(0) => true,
-            Some(1) => false,
-            _ => return Err(format!("scan68k.sh : {}", scan.status)),
+        let listing = succeed(self.docker(&self.out, "m68k-elf-objdump")?.args([
+            "-d",
+            "-m68000",
+            "libbanc.a",
+        ]))?;
+        let checks = crate::scan68k::Checks {
+            long_branches: true,
+            ccr_clobber: true,
         };
+        let findings = crate::scan68k::check_listing(&listing, checks)
+            .map_err(|e| format!("scan68k : {e}"))?;
+        for finding in &findings {
+            println!("{finding}");
+        }
         let relocations = succeed(
             self.docker(&self.out, "m68k-elf-objdump")?
                 .args(["-r", "banc.o"]),
@@ -444,7 +450,7 @@ impl Chain {
         }
         Ok(Object {
             path: archive,
-            scan,
+            scan: findings.is_empty(),
             pc16: relocations.matches("R_68K_PC16").count(),
             undefined,
             builtins,

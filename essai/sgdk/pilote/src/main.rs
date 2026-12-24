@@ -1,7 +1,7 @@
 //! Driver of the throwaway call bench "Rust -> SGDK", step A of `docs/research/plan-essai-sgdk.md`.
 //!
 //! One ROM per side, same `main.c`: the C one links `c_side.c`, the Rust one `libbanc.a` (rustc, opt, pinned llc, as
-//! `scripts/core68k.sh`). Both run in BlastEm, without a screen; the driver then compares the noted values, all the
+//! `cargo xtask core68k`). Both run in BlastEm, without a screen; the driver then compares the noted values, all the
 //! video memory, the colours and the registers, and reads the durations.
 
 mod chain;
@@ -13,6 +13,9 @@ mod gdb;
 #[path = "../../banc/src/names.rs"]
 mod names;
 mod play;
+// By path and not as a dependency: the copy of the sources made by `contre-epreuve` holds this workspace only.
+#[path = "../../../../tools/scan68k/src/lib.rs"]
+mod scan68k;
 
 use chain::Chain;
 use play::Run;
