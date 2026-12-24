@@ -1,7 +1,8 @@
 # ADR 0002 — Chaîne d'outils : nightly épinglée, cible m68k-unknown-none-elf
 
 Statut : accepté (2026-11-21), après l'essai (`docs/research/essai.md`) ; amendé par l'ADR 0007 (2026-12-20) :
-l'objet 68000 est produit par un `llc` de LLVM main épinglé, et le scanner est un outil Rust.
+l'objet 68000 est produit par un `llc` de LLVM main épinglé, et le scanner est un outil Rust ; `opt-level` passé de
+`"s"` à 2 (2026-12-24, ticket #10).
 
 ## Contexte
 
@@ -38,8 +39,9 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
 - Le cœur est compilé avec `-Zbuild-std=core` (sans `alloc` : pas de tas, comme en C), en `crate-type = "staticlib"`.
 - **L'édition de liens est faite par SGDK** (`m68k-elf-gcc` de l'image `ghcr.io/stephane-d/sgdk`), pas par rustc :
   aucun éditeur de liens m68k à installer dans le conteneur de développement.
-- Profil de la cible : `panic = "abort"`, `opt-level = "s"` (ou `"z"` si l'essai le justifie), `lto = true`,
-  `codegen-units = 1`. Le gestionnaire de panique fait une boucle infinie sur un écran d'erreur fourni par la
+- Profil de la cible : `panic = "abort"`, `opt-level = 2`, `lto = true`, `codegen-units = 1`. `"s"` jusqu'au
+    2026-12-24 : 2 réduit de 22 % la durée des tours pour 13 Ko de plus ; 3 n'apporte rien
+  (`docs/research/mesures.md`). Le gestionnaire de panique fait une boucle infinie sur un écran d'erreur fourni par la
   coquille.
 - L'image SGDK est épinglée par digest, au lieu de `:latest` comme dans mega-president.
 

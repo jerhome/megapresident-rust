@@ -324,23 +324,25 @@ pub fn scan(text: &str, checks: Checks) -> Vec<Finding> {
     findings
 }
 
+/// Where a save puts the codes and where the matching restore finds them: a push and its pop name the same place.
+fn save_place(op: &str) -> &str {
+    if op == "%sp@+" { "%sp@-" } else { op }
+}
+
 fn scan_ccr(s: &Section, findings: &mut Vec<Finding>) {
     let mut setter: Option<&Insn> = None; // last non-copy flag setter of the block
-    let mut copies: Vec<(&Insn, bool)> = Vec::new(); // copies since that setter, and whether a save covers them
-    let mut saves = 0usize; // open save/restore brackets
-    let reset = |setter: &mut Option<&Insn>, copies: &mut Vec<(&Insn, bool)>, saves: &mut usize| {
-        *setter = None;
-        copies.clear();
-        *saves = 0;
-    };
+    let mut copies: Vec<&Insn> = Vec::new(); // copies since that setter that clobbered its codes
+    let mut saves: Vec<(&str, usize)> = Vec::new(); // place of each valid save, and number of copies before it
     for (i, f) in s.insns.iter().zip(&s.function) {
         if s.labels.contains(&i.addr) {
-            reset(&mut setter, &mut copies, &mut saves);
+            setter = None;
+            copies.clear();
+            saves.clear();
         }
         if reads_conditions(&i.mnemonic) {
             if let (Some(x), false) = (setter, copies.is_empty()) {
                 let mut lines = vec![x.text.clone()];
-                lines.extend(copies.iter().map(|(c, _)| c.text.clone()));
+                lines.extend(copies.iter().map(|c| c.text.clone()));
                 lines.push(i.text.clone());
                 findings.push(Finding {
                     function: f.clone(),
@@ -348,33 +350,43 @@ fn scan_ccr(s: &Section, findings: &mut Vec<Finding>) {
                     lines,
                 });
                 copies.clear();
-            }
-        } else if is_save(i) {
-            if setter.is_some() {
-                saves += 1;
+                saves.clear();
             }
         } else if is_restore(i) {
-            if saves > 0 {
-                saves -= 1;
-                if saves == 0 {
-                    copies.retain(|(_, covered)| !covered);
+            let place = save_place(source(&i.operands));
+            if let Some(n) = saves.iter().rposition(|&(p, _)| p == place) {
+                // Back to the codes of the save: the copies made since then no longer matter.
+                copies.truncate(saves[n].1);
+                if place == "%sp@-" {
+                    saves.remove(n);
                 }
             } else {
-                // Not balanced by a save of ours: the codes are now whatever was loaded.
+                // Not a save of ours: the codes are now whatever was loaded.
                 setter = Some(i);
                 copies.clear();
+                saves.clear();
             }
         } else if is_copy(i) {
             if setter.is_some() {
-                copies.push((i, saves > 0));
+                copies.push(i);
             }
         } else if is_other_setter(i) {
             setter = Some(i);
             copies.clear();
-            saves = 0;
+            saves.clear();
+        }
+        // A register that receives anything no longer holds the codes saved there; a new save replaces the old one.
+        let written = destination(&i.operands);
+        if !written.starts_with("%sp@") {
+            saves.retain(|&(p, _)| p != written);
+        }
+        if is_save(i) && setter.is_some() {
+            saves.push((save_place(written), copies.len()));
         }
         if ends_block(i) {
-            reset(&mut setter, &mut copies, &mut saves);
+            setter = None;
+            copies.clear();
+            saves.clear();
         }
     }
 }
@@ -409,6 +421,52 @@ Disassembly of section .text.f:\n\n00000000 <f>:\n";
         let f = ccr(&["subb #24,%d0", "movel %d1,%d0", "bhis 10 <f+0x10>", "rts"]);
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].kind, Kind::CcrClobbered);
+        assert_eq!(f[0].lines.len(), 3);
+    }
+
+    /// `budget_year_close` at opt-level 2: the outer save (%d0) is restored later, the inner one covers the copy.
+    #[test]
+    fn nested_saves_in_two_registers_are_accepted() {
+        assert!(
+            ccr(&[
+                "cmpib #2,%a0@(0,%d0:l)",
+                "movew %sr,%d0",
+                "movew %sr,%d1",
+                "moveb %d2,%d3",
+                "movew %d1,%ccr",
+                "beqs 50 <f+0x50>",
+            ])
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_save_overwritten_before_its_restore_covers_nothing() {
+        // The restore loads something else than the codes of the comparison: a plain setter from there on, so the
+        // copy after it is the fault.
+        let f = ccr(&[
+            "cmpib #2,%d4",
+            "movew %sr,%d1",
+            "moveb %d2,%d1",
+            "movew %d1,%ccr",
+            "moveb %d2,%d3",
+            "beqs 50 <f+0x50>",
+        ]);
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].lines[0], "6: movew %d1,%ccr");
+    }
+
+    #[test]
+    fn a_copy_before_the_save_is_still_reported() {
+        let f = ccr(&[
+            "cmpib #2,%d4",
+            "moveb %d2,%d3",
+            "movew %sr,%d1",
+            "moveb %d2,%d5",
+            "movew %d1,%ccr",
+            "beqs 50 <f+0x50>",
+        ]);
+        assert_eq!(f.len(), 1);
         assert_eq!(f[0].lines.len(), 3);
     }
 

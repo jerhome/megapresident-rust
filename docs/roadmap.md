@@ -50,9 +50,8 @@ Ordre fixé par `architecte-rust` d'après le graphe d'appels (`docs/research/pl
 4. `institutions` ✅, `election` ✅, `budget` ✅
 5. `sim` ✅ (le tour de jeu) ; part de Rust 10,4 % → 31,8 %
 
-Reste ouvert, non bloquant : le cœur Rust est 37 % plus lent que le C sur la partie de référence (environ 18 ms par
-tour). Avant le palier 3 : mesurer le tour le plus lourd, puis essayer `opt-level` 2 et 3 (vitesse, taille, pile).
-Objectif : 125 % du C au plus.
+Vitesse ✅ (ticket #10, 2026-12-24) : un tour du cœur Rust dure 110 % du temps du C, le plus lourd 112 % (objectif :
+125 % au plus), avec `opt-level = 2` et des calculs adaptés au 68000. Mesure : `make vitesse`.
 
 Une fonction dont le module n'est pas encore traduit est écrite en Rust dans son module définitif, comparée au C, mais
 exportée seulement quand ce module est complet.

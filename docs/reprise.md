@@ -14,20 +14,20 @@
   2027-01-12.
 - Ticket #6 fermé : chaque poste autorisé lance le banc sur OVH (marche à suivre dans `CLAUDE.md`) ; vérifié depuis le
   Mac, 15 modules verts en 262 s.
+- Ticket #10 : un tour du cœur Rust dure 110 % du temps du C (160 % avant), le plus lourd 112 % ; `opt-level = 2`,
+  nouvelle mesure `make vitesse` (`docs/research/mesures.md`).
 - `make partie68k` et `make banc68k` accélérés (`docs/research/mesures.md`).
 
 ## Prochaine action
 
-1. Ticket #10, vitesse : le cœur Rust est 37 % plus lent que le C. Mesurer le tour le plus lourd, puis essayer
-   `opt-level` 2 et 3.
-2. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
+1. Essai SGDK (branche `essai-sgdk`, `essai/sgdk/REPRISE.md`) : relancer l'étape A avec le `llc` corrigé.
 
 ## À savoir
 
 - `make core68k` refuse les anciens `llc`. Le nouveau est sur OVH, dans `~/other/opt/llvm-m68k-ext-load/bin`, et sur le
   Mac (construit nativement, `make core68k` propre) ; la copie de l'autre poste est à mettre à jour.
 - Sur le Mac, `make partie68k` ne tourne pas (ImageMagick absent, BlastEm seulement en version Linux) : le lancer sur
-  OVH, et comparer les vitesses en temps émulé, pas en secondes (machine partagée).
+  OVH, et comparer les vitesses avec `make vitesse` (temps émulé), pas en secondes.
 
 ## Décisions qui attendent l'utilisateur
 

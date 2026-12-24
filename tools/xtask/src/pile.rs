@@ -50,22 +50,9 @@ pub fn main(args: &[String]) -> Result<bool, String> {
         let listing = std::fs::read_to_string(&listing)
             .map_err(|e| format!("{}: {e} (lancer make pile)", listing.display()))?;
         let symbols = Symbols::parse(&listing)?;
-        let mut emulator = Command::new(&blastem)
-            .args(["-r", "E", "-D", "-b", "1000000000"])
-            .arg(&rom)
-            .env("HOME", &home)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map(Emulator)
-            .map_err(|e| format!("{}: {e}", blastem.display()))?;
-        let (Some(stdin), Some(stdout)) = (emulator.0.stdin.take(), emulator.0.stdout.take())
-        else {
-            return Err("entrée ou sortie de BlastEm indisponible".into());
-        };
+        let (_emulator, mut gdb) = launch(&blastem, &rom, &home, "E")?;
         let start = Instant::now();
-        let m = measure(&mut Gdb::new(stdin, stdout), &symbols)
-            .map_err(|e| format!("{}: {e}", rom.display()))?;
+        let m = measure(&mut gdb, &symbols).map_err(|e| format!("{}: {e}", rom.display()))?;
         println!("{} ({} s)", dir.display(), start.elapsed().as_secs());
         println!("  code (_etext)            {:>6}", symbols.etext);
         println!("  RAM statique             {:>6}", symbols.bend - RAM);
@@ -83,6 +70,49 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     Ok(true)
 }
 
+/// BlastEm on `rom`, headless and at full speed, stopped at the start; `region` is `E` (PAL) or `U` (NTSC). The
+/// emulator lives as long as the first value.
+pub(crate) fn launch(
+    blastem: &Path,
+    rom: &Path,
+    home: &Path,
+    region: &str,
+) -> Result<(Emulator, Gdb), String> {
+    let mut emulator = Command::new(blastem)
+        .args(["-r", region, "-D", "-b", "1000000000"])
+        .arg(rom)
+        .env("HOME", home)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .map(Emulator)
+        .map_err(|e| format!("{}: {e}", blastem.display()))?;
+    let (Some(stdin), Some(stdout)) = (emulator.0.stdin.take(), emulator.0.stdout.take()) else {
+        return Err("entrée ou sortie de BlastEm indisponible".into());
+    };
+    Ok((emulator, Gdb::new(stdin, stdout)))
+}
+
+/// Address of `name` in an `nm` listing. LTO renames functions with suffixes (`main.isra.0`).
+pub(crate) fn address(listing: &str, name: &str) -> Option<u32> {
+    listing.lines().find_map(|l| {
+        let mut fields = l.split_whitespace();
+        let address = fields.next()?;
+        let symbol = fields.next_back()?;
+        (symbol.split('.').next() == Some(name))
+            .then(|| u32::from_str_radix(address, 16).ok())?
+            .map(|a| a & 0xFF_FFFF)
+    })
+}
+
+/// Entry points of the SGDK exceptions in an `nm` listing.
+pub(crate) fn exceptions(listing: &str) -> Vec<u32> {
+    EXCEPTIONS
+        .iter()
+        .filter_map(|n| address(listing, n))
+        .collect()
+}
+
 #[derive(Debug, PartialEq, Eq)]
 struct Symbols {
     /// `main`, then the vertical-blank wait that only the final screen loop calls.
@@ -95,24 +125,14 @@ struct Symbols {
 
 impl Symbols {
     fn parse(listing: &str) -> Result<Self, String> {
-        // LTO renames functions with suffixes (`main.isra.0`).
-        let find = |name: &str| {
-            listing.lines().find_map(|l| {
-                let mut fields = l.split_whitespace();
-                let address = fields.next()?;
-                let symbol = fields.next_back()?;
-                (symbol.split('.').next() == Some(name))
-                    .then(|| u32::from_str_radix(address, 16).ok())?
-                    .map(|a| a & 0xFF_FFFF)
-            })
-        };
-        let need = |name: &str| find(name).ok_or(format!("symbole {name} absent de la ROM"));
+        let need =
+            |name: &str| address(listing, name).ok_or(format!("symbole {name} absent de la ROM"));
         Ok(Symbols {
             start: need("main")?,
             end: need("SYS_doVBlankProcessEx")?,
             etext: need("_etext")?,
             bend: need("_bend")?,
-            exceptions: EXCEPTIONS.iter().filter_map(|n| find(n)).collect(),
+            exceptions: exceptions(listing),
         })
     }
 }
@@ -124,12 +144,18 @@ struct Measure {
     lowest: u32,
 }
 
-fn run_to(gdb: &mut Gdb, symbols: &Symbols, target: u32, limit: Instant) -> Result<(), Error> {
+/// Runs to `target`; stopping at one of `exceptions` (breakpoints already set) is an error.
+pub(crate) fn run_to(
+    gdb: &mut Gdb,
+    exceptions: &[u32],
+    target: u32,
+    limit: Instant,
+) -> Result<(), Error> {
     gdb.breakpoint(target)?;
     gdb.resume(limit)?;
     match gdb.pc()? {
         pc if pc == target => Ok(()),
-        pc => Err(Error::Broken(if symbols.exceptions.contains(&pc) {
+        pc => Err(Error::Broken(if exceptions.contains(&pc) {
             format!("68000 exception (pc {pc:06x})")
         } else {
             format!("unexpected stop (pc {pc:06x})")
@@ -177,7 +203,7 @@ fn measure(gdb: &mut Gdb, symbols: &Symbols) -> Result<Measure, Error> {
     for address in &symbols.exceptions {
         gdb.breakpoint(*address)?;
     }
-    run_to(gdb, symbols, symbols.start, limit)?;
+    run_to(gdb, &symbols.exceptions, symbols.start, limit)?;
     let sp = gdb.register(0x0f)? & 0xFF_FFFF;
     if !(MEMORY_HIGH..=STACK_TOP).contains(&sp) {
         return Err(Error::Broken(format!("unexpected stack pointer {sp:06x}")));
@@ -191,7 +217,7 @@ fn measure(gdb: &mut Gdb, symbols: &Symbols) -> Result<Measure, Error> {
             return Err(Error::Broken("painting not read back".into()));
         }
     }
-    run_to(gdb, symbols, symbols.end, limit)?;
+    run_to(gdb, &symbols.exceptions, symbols.end, limit)?;
     // The heap may have grown: take its state at this point.
     let heap = heap(gdb, symbols.bend)?;
     let from = heap.last + 2;
