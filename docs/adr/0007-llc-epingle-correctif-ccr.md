@@ -172,8 +172,8 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 - **Attendre LLVM 24 dans Rust** : bloque le palier 1 pendant des mois.
 - **Garder le C pour les modules touchés** : le bug touche tout code Rust compilé pour le 68000 ; le cap « Rust
   maximal » tomberait.
-- **Demander le rétroportage à `rust-lang/llvm-project`** : non décidé, rien n'est publié sans l'accord de
-  l'utilisateur (`docs/questions-ouvertes.md`). Il n'empêche pas cette décision et pourrait l'abréger.
+- **Demander le rétroportage à `rust-lang/llvm-project`** : écarté le 2026-12-24 (ticket #7). Une simple question sur la
+  branche 23.x de LLVM a été posée en commentaire de llvm/llvm-project#168485 ; la décision ci-dessus n'en dépend pas.
 
 ## Conséquences
 
