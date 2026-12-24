@@ -1,0 +1,56 @@
+Extending loads selected as wider loads (ADR 0007, third bug). Regression of https://github.com/llvm/llvm-project/pull/175457
+(a6032d293c43) for the store of a loaded value, older for the volatile any-extending loads. Written for this repository,
+not reported to LLVM; main had neither fix on 2026-12-23. License of LLVM: Apache-2.0 WITH LLVM-exception. To drop once
+the pinned commit has an equivalent.
+
+diff --git a/llvm/lib/Target/M68k/M68kInstrInfo.td b/llvm/lib/Target/M68k/M68kInstrInfo.td
+index e8077801f7e28..d2737e4829113 100644
+--- a/llvm/lib/Target/M68k/M68kInstrInfo.td
++++ b/llvm/lib/Target/M68k/M68kInstrInfo.td
+@@ -577,38 +577,22 @@ def Mximm16_1to8  : ImmLeaf<i16, [{ return Imm >= 1 && Imm <= 8; }]>;
+ def Mximm32_1to8  : ImmLeaf<i32, [{ return Imm >= 1 && Imm <= 8; }]>;
+ 
+ // Helper fragments for loads.
+-// It's always safe to treat a anyext i16 load as a i32 load if the i16 is
+-// known to be 32-bit aligned or better. Ditto for i8 to i16.
+-def Mxloadi16 : PatFrag<(ops node:$ptr), (i16 (unindexedload node:$ptr)), [{
+-  LoadSDNode *LD = cast<LoadSDNode>(N);
+-  ISD::LoadExtType ExtType = LD->getExtensionType();
+-  if (ExtType == ISD::NON_EXTLOAD)
+-    return true;
+-  if (ExtType == ISD::EXTLOAD)
+-    return LD->getAlign() >= 2 && !LD->isSimple();
+-  return false;
+-}]>;
+-
+-def Mxloadi32 : PatFrag<(ops node:$ptr), (i32 (unindexedload node:$ptr)), [{
+-  LoadSDNode *LD = cast<LoadSDNode>(N);
+-  ISD::LoadExtType ExtType = LD->getExtensionType();
+-  if (ExtType == ISD::NON_EXTLOAD)
+-    return true;
+-  if (ExtType == ISD::EXTLOAD)
+-    return LD->getAlign() >= 4 && !LD->isSimple();
+-  return false;
+-}]>;
++// Only non-extending loads: M68k is big-endian, so the value of an extending
++// load is in the last bytes of the wider location, and a wider load at the same
++// address gives another value, whatever the alignment.
++def Mxloadi16 : PatFrag<(ops node:$ptr), (i16 (load node:$ptr))>;
++def Mxloadi32 : PatFrag<(ops node:$ptr), (i32 (load node:$ptr))>;
+ 
+ def Mxstoreloadi8_safe : PatFrag<(ops node:$dst, node:$src),
+-                                 (store (i8 (unindexedload node:$src)),
++                                 (store (i8 (load node:$src)),
+                                         node:$dst), [{ return isSafeStoreLoad(N); }]>;
+ 
+ def Mxstoreloadi16_safe : PatFrag<(ops node:$dst, node:$src),
+-                                  (store (i16 (unindexedload node:$src)),
++                                  (store (i16 (load node:$src)),
+                                          node:$dst), [{ return isSafeStoreLoad(N); }]>;
+ 
+ def Mxstoreloadi32_safe : PatFrag<(ops node:$dst, node:$src),
+-                                  (store (i32 (unindexedload node:$src)),
++                                  (store (i32 (load node:$src)),
+                                          node:$dst),[{ return isSafeStoreLoad(N); }]>;
+ 
+ def Mxloadi8         : PatFrag<(ops node:$ptr), (i8  (load node:$ptr))>;

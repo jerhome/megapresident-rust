@@ -39,4 +39,12 @@ void partie_play(u16 index, PartieResult *res, PartieEmit emit);
 // Fold of all the game checksums (global checksum), and the total number of turns.
 u32 partie_fold(u32 acc, u32 v);
 
+// Marks for the timing ROM (make vitesse); nothing in every other build.
+enum { CLOCK_START, CLOCK_END_TURN, CLOCK_TURN_ENDED, CLOCK_STOP };
+#ifdef PARTIE_CLOCK
+void partie_clock(u16 game, u8 mark);
+#else
+#define partie_clock(game, mark) ((void)0)
+#endif
+
 #endif

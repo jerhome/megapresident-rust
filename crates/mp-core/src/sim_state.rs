@@ -229,6 +229,26 @@ pub struct Country {
     pub rng: Rng,
 }
 
+// The 68000 multiplies 16 x 16 bits only (MULS); anything wider is a slow call to `__mulsi3`. LLVM uses
+// MULS when both factors are visibly `i16`, which a `u8` read from a table is not: hence tables of `i16` in the hot
+// loops, and constants subtracted after the product rather than before.
+/// `a * b`, exact.
+#[inline(always)]
+pub fn mul16(a: i16, b: i16) -> i32 {
+    a as i32 * b as i32
+}
+
+/// `table` with elements that [`mul16`] can multiply.
+pub const fn widen<const N: usize>(table: [u8; N]) -> [i16; N] {
+    let mut wide = [0; N];
+    let mut i = 0;
+    while i < N {
+        wide[i] = table[i] as i16;
+        i += 1;
+    }
+    wide
+}
+
 /// `sim_clamp`: clamp computed in `i32`, truncated to `i16` on return.
 #[inline]
 pub fn sim_clamp(v: i32, lo: i16, hi: i16) -> i16 {

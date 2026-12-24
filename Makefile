@@ -12,6 +12,7 @@
 #   make partie68k    same game in two SGDK ROMs (C, hybrid) in BlastEm, final screens compared (slow, not in check)
 #   make banc68k      per-module bench on the emulated 68000 (C reference vs out/libmpcore.a, not in check)
 #   make pile         maximum 68000 stack depth of the two reference-game ROMs, in BlastEm (not in check)
+#   make vitesse      emulated duration of each turn of the reference game, C and hybrid ROMs (not in check)
 #   make check        test + test-hybrid + layout-check + core68k + rom      make clean
 
 SHELL := bash
@@ -45,7 +46,7 @@ HOST_LIB  := target/release/libmp_ffi.a
 LIBMD     := /src/libmpcore.a /sgdk/lib/libmd.a
 SIM_FILES := $(foreach m,$(TRANSLATED),src/sim/$(m).c)
 
-.PHONY: diff partie partie68k banc68k pile ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
+.PHONY: diff partie partie68k banc68k pile vitesse ref core68k rom-c rom demos shots test test-hybrid layout-check layout-update layout-gen check clean hybrid
 
 ref:
 	@want=$$(git -C $(REF_REPO) rev-parse '$(REF_TAG)^{commit}'); \
@@ -57,12 +58,13 @@ ref:
 	echo "$$want" > out/ref/.ref_commit; touch out/ref/.content_done; \
 	echo "ref: $(REF_TAG) ($$want) extracted"
 
+# Chain and checks: tools/xtask/src/core68k.rs.
 # LLC: llc of an up-to-date LLVM (fix of LLVM #152816, docs/research/mesures.md); empty = rustc's own LLVM (counter-proof:
 # the scanner then fails on the miscompiled CCR sequences).
 core68k:
 	@if [ -n '$(LLC)' ] && [ ! -x '$(LLC)' ]; then \
 	  echo "llc introuvable ($(LLC)) : définir LLC=<chemin> ou LLC= pour rustc seul" >&2; exit 1; fi
-	scripts/core68k.sh out/libmpcore.a '$(LLC)'
+	cargo xtask core68k --llc '$(LLC)'
 
 rom-c: ref
 	scripts/build_rom.sh out/ref out/rom_c.bin
@@ -117,6 +119,12 @@ partie68k: ref core68k
 pile: ref core68k
 	PARTIE_BUILD_ONLY=all scripts/partie68k.sh $(REF_DIR) out/libmpcore.a '$(LIBMD)' $(TRANSLATED)
 	cargo xtask pile
+
+# Emulated duration of every turn of the reference game, C and hybrid (not in check).
+vitesse: ref core68k
+	PARTIE_BUILD_ONLY=all PARTIE_OUT=$(CURDIR)/out/vitesse PARTIE_FLAGS=-DPARTIE_CLOCK \
+	  scripts/partie68k.sh $(REF_DIR) out/libmpcore.a '$(LIBMD)' $(TRANSLATED)
+	cargo xtask vitesse
 
 # Counter-proof on another library (e.g. rustc alone): LLC=<llc> cargo xtask banc68k --lib LIB.a effects
 banc68k: ref core68k

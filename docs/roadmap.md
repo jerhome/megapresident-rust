@@ -36,21 +36,22 @@ Workspace Cargo (crates du cœur, de la frontière et des tests différentiels),
 nightly. Décision : ADR 0007 ; plan et critères : `docs/research/plan-essai-llc.md`.
 
 1. `llc` de LLVM main épinglé, construit sur OVH ✅.
-2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust.
-3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7).
+2. `make core68k` en chaîne « bitcode → `llc` » ; scanner du motif CCR et des `BRA.L` en Rust ✅.
+3. Banc jetable `effects` vert, `make partie68k` identique, `make check` vert (critères C0 à C7) ✅.
 4. Banc différentiel 68000 permanent (`make banc68k`), vert pour `effects` et `regions` ✅ (moins de 30 s par module).
 
-Le groupe 2 du palier 1 ne commence qu'après le point 3.
-
-## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module
+## Étape 3 — Palier 1 : le cœur (`src/sim/`), module par module ✅ (terminée le 2026-12-23)
 
 Ordre fixé par `architecte-rust` d'après le graphe d'appels (`docs/research/plan-groupe-3.md`) :
 
 1. `rng` ✅, `effects` ✅, `regions` ✅ (exacts sur PC et sur 68000)
-2. `opinion`, `economy`, `parliament`, `senate`
-3. `events` (données encore générées en C) et `laws`, puis `cohab` et `actions`
-4. `institutions`, `election`, `budget`
-5. `sim` (le tour de jeu)
+2. `opinion` ✅, `economy` ✅, `parliament` ✅, `senate` ✅ (exacts sur PC et sur 68000 ; part de Rust 4,5 % → 10,4 %)
+3. `events` ✅ (données encore générées en C), `laws` ✅, `cohab` ✅, `actions` ✅
+4. `institutions` ✅, `election` ✅, `budget` ✅
+5. `sim` ✅ (le tour de jeu) ; part de Rust 10,4 % → 31,8 %
+
+Vitesse ✅ (ticket #10, 2026-12-24) : un tour du cœur Rust dure 110 % du temps du C, le plus lourd 112 % (objectif :
+125 % au plus), avec `opt-level = 2` et des calculs adaptés au 68000. Mesure : `make vitesse`.
 
 Une fonction dont le module n'est pas encore traduit est écrite en Rust dans son module définitif, comparée au C, mais
 exportée seulement quand ce module est complet.
@@ -73,8 +74,9 @@ Le minimum de Python et de C, y compris dans les outils. À réécrire en Rust, 
 3. Le pilote de la partie de référence (`tests/partie/`, en C) → Rust quand tout le cœur sera traduit (le pilote
    n'appelle que l'API du cœur).
 4. Les scripts shell (`scripts/`) → `cargo xtask`, quand ils grossissent ou qu'on y touche. Fait :
-   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007). Ensuite : le pilote du banc 68000,
-   puis `scripts/core68k.sh` et `scripts/scan68k.sh` (enveloppe Docker) en `cargo xtask`.
+   `scan_long_branches.sh` → `tools/scan68k` (motif CCR et `BRA.L`, ADR 0007), le pilote du banc 68000
+   (`cargo xtask banc68k`), `rust_ratio.sh` → `cargo xtask ratio`, `core68k.sh`, `scan68k.sh` et `strip_builtins.sh`
+   → `cargo xtask core68k` (#5).
 
 Les outils Python de la référence pour les graphismes, la musique et les voix (`tools/art`, `tools/music`…)
 restent utilisés tels quels tant que leurs sorties ne changent pas ; leur réécriture est à décider plus tard.

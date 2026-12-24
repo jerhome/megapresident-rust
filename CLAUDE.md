@@ -82,12 +82,12 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make test` : `cargo fmt --check`, `clippy -D warnings`, `cargo test`.
 - `make test-hybrid` : tests C de la référence (extraite dans `out/ref`), modules traduits remplacés par Rust.
 - `make layout-check` : table de disposition conforme à GCC m68k, fichiers générés à jour (`tools/layout/README.md`).
-- `make core68k` : compilation 68000 (ADR 0002, 0007) → `out/libmpcore.a`. rustc garde le module LTO fusionné
-  (`-C save-temps`), `opt` de la nightly (composant `llvm-tools`) rejoue la LTO, le `llc` épinglé (variable `LLC`)
-  fait l'objet : seul le code atteint depuis les exports, sans `compiler_builtins`. Puis le scanner Rust
-  `tools/scan68k` (`scripts/scan68k.sh`) : `BRA.L`, mots non décodables, drapeaux écrasés par une copie (bug LLVM
-  #152816). `LLC=` (vide) : génération de code de rustc seule + `strip_builtins`, pour la contre-épreuve (le scanner
-  doit y échouer).
+- `make core68k` (`cargo xtask core68k`) : compilation 68000 (ADR 0002, 0007) → `out/libmpcore.a`. rustc garde le
+  module LTO fusionné (`-C save-temps`), `opt` de la nightly (composant `llvm-tools`) rejoue la LTO, le `llc` épinglé
+  (variable `LLC`) fait l'objet : seul le code atteint depuis les exports, sans `compiler_builtins`. Puis le scanner
+  Rust `tools/scan68k` : `BRA.L`, mots non décodables, drapeaux écrasés par une copie (bug LLVM #152816). `LLC=`
+  (vide) : génération de code de rustc seule, `compiler_builtins` retiré, pour la contre-épreuve (le scanner doit y
+  échouer).
 - `make rom-c` / `make rom` : ROM 100 % C (`out/rom_c.bin`) / hybride (`out/rom.bin`, avec `layout_check.c`).
 - `make demos shots` : ROM de démo C et hybrides, captures BlastEm comparées. Les captures tombent en secondes
   réelles : elles ne prouvent pas l'égalité (curseurs animés), seule la comparaison d'état le fait.
@@ -96,7 +96,10 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
   Ajouter un module : `MODULES` de `build.rs`, liaisons dans `refc.rs`, `tests/<module>.rs`.
 - `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
   traces identiques exigées. Dans `check`.
-- `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~6 min).
+- `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~2 min).
+- `make vitesse` : durée émulée de chaque tour de la partie de référence, ROM C et hybride (total, moyenne, tour le plus
+  lourd, `sim_end_turn` seul). Indépendante de la charge de la machine. Objectif : 125 % du C au plus. À relancer après
+  un changement du cœur ou de `llc`.
 - `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
   `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
   sans écran. Ajouter un module : `symbols.txt`, `src/cases/<module>.rs`, `src/cases/mod.rs`.
@@ -108,13 +111,24 @@ Ajouter un module traduit : l'ajouter à `TRANSLATED` (Makefile ; un module = `s
 partagée écrite en Rust : `tools/layout/layout.py --add <C> --rust mp_core::<chemin>`, puis `make layout-gen`.
 Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/research/mesures.md`.
 
-`llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier
-`LLVM_COMMIT` à côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
-`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation :
-`cargo xtask llvm-m68k DOSSIER` (~1 h à 1 h 30), qui applique `tools/llvm/m68k-frame-index.patch`
-(llvm/llvm-project#233572) ; `--check LLC` contrôle un `llc` déjà construit. Commit attendu : `tools/llvm-commit`
-(`<sha>+pr233572`) ; `make core68k` refuse un `LLVM_COMMIT` absent ou différent, et échoue si le défaut de `LLC` est
-introuvable (`LLC=` vide reste la contre-épreuve).
+`llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier `LLVM_COMMIT` à
+côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
+`~/other/opt/llvm-m68k-ext-load/bin` sur OVH (à passer dans `LLC`, voir ci-dessous). Recompilation : `cargo xtask llvm-m68k
+DOSSIER` (~1 h à 1 h 30), qui applique `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572) et
+`tools/llvm/m68k-extending-load.patch` ; `--check LLC` contrôle un `llc` déjà construit. Commit attendu :
+`tools/llvm-commit` (`<sha>+pr233572+extload`) ; `make core68k` refuse un `LLVM_COMMIT` absent ou différent, et échoue
+si le défaut de `LLC` est introuvable (`LLC=` vide reste la contre-épreuve).
+
+Sur OVH, depuis n'importe quel poste autorisé (accès et règles : `../agents-home/docs/ovh.md`) : copier les fichiers
+suivis (`git ls-files -z | rsync -a --from0 --files-from=- ./ <OVH>:src/<copie>/`, une copie par ticket et par poste),
+puis, dans la copie, en tâche détachée :
+
+```bash
+. ~/other/env.sh
+export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock SGDK_DOCKER_USER=0:0
+export PATH="$HOME/other/opt/mp-tools/bin:$PATH"
+nice -n 10 make banc68k LLC=$HOME/other/opt/llvm-m68k-ext-load/bin/llc   # ou core68k, partie68k
+```
 
 ## Agent skills
 

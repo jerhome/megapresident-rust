@@ -16,8 +16,8 @@ const WEAR_BASE: i32 = 20;
 const WEAR_SPAN: i32 = 60;
 const GRACE_START1: i32 = 120;
 const GRACE_START2: i32 = 40;
-const GROWTH_REF: i32 = 110;
-const UNEMP_REF: i32 = 750;
+const GROWTH_REF: i16 = 110;
+const UNEMP_REF: i16 = 750;
 const TENSION_REF: i32 = 20;
 const DEBT_OPN_REF: i32 = 30;
 const DEBT_OPN_DIV: i32 = 800;
@@ -31,11 +31,11 @@ static ORIENT_AFFINITY: [[i8; ELEC_COUNT as usize]; ORIENT_COUNT as usize] = [
 ];
 
 /// Sensitivity to unemployment and to growth (opinion.c:31-32).
-static K_UNEMP: [u8; ELEC_COUNT as usize] = [5, 4, 3, 3, 6];
-static K_GROWTH: [u8; ELEC_COUNT as usize] = [1, 2, 4, 1, 2];
+static K_UNEMP: [i16; ELEC_COUNT as usize] = [5, 4, 3, 3, 6];
+static K_GROWTH: [i16; ELEC_COUNT as usize] = [1, 2, 4, 1, 2];
 
 /// Weights of the pillars per electorate (opinion.c:35-42).
-static PILLAR_WEIGHT: [[u8; PIL_TOTAL as usize]; ELEC_COUNT as usize] = [
+static PILLAR_WEIGHT: [[i16; PIL_TOTAL as usize]; ELEC_COUNT as usize] = [
     [6, 3, 1, 2, 4, 1],
     [3, 4, 2, 3, 4, 1],
     [1, 6, 4, 3, 2, 2],
@@ -60,14 +60,17 @@ pub fn sim_opinion_target(c: &Country, e: u8) -> i16 {
     };
     let mut t: i32 = OPN_BASE + affinity;
     let mut pil: i32 = 0;
+    let mut weights: i16 = 0;
     let plan = sim_budget_current_plan(c);
 
-    t -= (c.unemployment as i32 - UNEMP_REF) * K_UNEMP[e] as i32 / 10;
-    t += (c.growth as i32 - GROWTH_REF) * K_GROWTH[e] as i32 / 10;
+    t -= (mul16(K_UNEMP[e], c.unemployment) - mul16(K_UNEMP[e], UNEMP_REF)) / 10;
+    t += (mul16(K_GROWTH[e], c.growth) - mul16(K_GROWTH[e], GROWTH_REF)) / 10;
 
     for (&w, &p) in PILLAR_WEIGHT[e].iter().zip(c.pillars.iter()) {
-        pil += w as i32 * (p as i32 - 500);
+        pil += mul16(w, p);
+        weights += w;
     }
+    pil -= mul16(weights, 500);
     // Two truncations, in this order (opinion.c:56).
     t += (pil / 16) * 4 / 10;
 
