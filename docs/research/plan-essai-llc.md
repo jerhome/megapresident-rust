@@ -9,15 +9,12 @@ une ROM hybride exacte, puis rendre le banc 68000 permanent. Rédigé le 2026-12
 - `make check` vert ; `make partie68k` rouge (36 parties divergentes, plantage) ; banc 68000 jetable de `effects`
   rouge (`/tmp/claude-1000/s/621406689111/scratchpad/banc68k/run.sh`, ~15 s, à recopier : le dossier est jetable).
 - Trois motifs CCR connus dans `mp_core::effects::sim_apply_effect` (ADR 0007, Contexte).
-- `llc` : construction en cours sur OVH (`~/other/opt/llvm-m68k/build.sh`), 1 908 étapes `ninja`, 4 cœurs.
+- `llc` : construit sur OVH, 1 908 étapes `ninja`, 4 cœurs.
 
-## 2. Recette de `llc` (à versionner dans `cargo xtask llvm-m68k`)
+## 2. Recette de `llc`
 
-Commit `a3d24e4a4eb6066c4f3cb0cab31c452994c1c635` de `llvm/llvm-project`, CMake + Ninja :
-`CMAKE_BUILD_TYPE=Release`, `LLVM_ENABLE_ASSERTIONS=ON`, `LLVM_TARGETS_TO_BUILD=""`,
-`LLVM_EXPERIMENTAL_TARGETS_TO_BUILD=M68k` (ou `LLVM_TARGETS_TO_BUILD=M68k` selon la version), sans projets
-(`LLVM_ENABLE_PROJECTS` vide), cibles `llc llvm-dis llvm-objdump llvm-as`. Sortie : `bin/` + `LLVM_COMMIT`.
-Les options réellement employées sont recopiées ici depuis `build.sh` à la fin de la construction.
+Versionnée dans `cargo xtask llvm-m68k DOSSIER` (`tools/xtask/src/llvm_m68k.rs` : commit, correctif, options CMake,
+contrôle).
 
 ## 3. Étapes et critères de réussite
 

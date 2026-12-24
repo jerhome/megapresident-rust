@@ -8,11 +8,14 @@
 
 use crate::gdb::{Error, Gdb};
 use crate::report::{
-    ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, RED, REPORT_SIZE, Report, min_cases,
+    ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, OUT_FLAG, RED, REPORT_SIZE, Report,
+    min_cases,
 };
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin] [MODULE...]
@@ -21,7 +24,7 @@ pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin]
       environnement : LLC (llc épinglé), REF_DIR (défaut out/ref), BLASTEM, BANC_TIMEOUT (secondes par module, 300)";
 
 /// Exception entry points of the SGDK boot code: reaching one is a crash.
-const EXCEPTIONS: [&str; 10] = [
+pub(crate) const EXCEPTIONS: [&str; 10] = [
     "_Bus_Error",
     "_Address_Error",
     "_Illegal_Instruction",
@@ -37,6 +40,20 @@ const EXCEPTIONS: [&str; 10] = [
 /// 68000 at the master clock instead of a seventh of it: same instructions, but far fewer video lines and sound
 /// samples to emulate for the same work (3 to 5 times faster). BlastEm has no option for it, only this file.
 const BLASTEM_CONFIG: &str = "clocks {\n\tm68k_divider 1\n\tmax_cycles 3420\n}\n";
+
+/// Emulators at a time, no more: each one keeps a core busy.
+const EMULATORS: usize = 2;
+
+/// Modules started first, slowest first (measured on 2026-12-23): a long one started last would run alone. It only
+/// changes the duration; a module absent from the list runs after them.
+const SLOWEST: [&str; 6] = [
+    "sim",
+    "regions",
+    "budget",
+    "senate",
+    "events",
+    "institutions",
+];
 
 struct Options {
     lib: PathBuf,
@@ -115,31 +132,85 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     write_config(&home)?;
     let timeout = Duration::from_secs(timeout);
     let mut green = true;
-    // Two emulators at a time, no more: each one keeps a core busy.
-    for pair in options.modules.chunks(2) {
-        let results: Vec<_> = std::thread::scope(|scope| {
-            let threads: Vec<_> = pair
-                .iter()
-                .map(|&module| {
-                    let (blastem, rom, home, symbols) = (&blastem, &rom, &home, &symbols);
-                    scope.spawn(move || {
-                        let start = Instant::now();
-                        let outcome = play(blastem, rom, home, symbols, module, timeout);
-                        (module, outcome, start.elapsed())
-                    })
-                })
-                .collect();
-            threads.into_iter().map(|t| t.join()).collect()
-        });
-        for result in results {
-            let (module, outcome, time) = result.map_err(|_| "pilote interrompu (panique)")?;
-            let outcome = outcome?;
+    let finished = run_queue(
+        &slowest_first(&options.modules),
+        |module| {
+            let start = Instant::now();
+            let outcome = play(&blastem, &rom, &home, &symbols, module, timeout)?;
+            Ok((outcome, start.elapsed()))
+        },
+        |module, (outcome, time)| {
             println!("{}", describe(module, &outcome, time));
             green &= matches!(outcome, Outcome::Green(_));
-        }
+        },
+    )?;
+    if finished != options.modules.len() {
+        return Err(format!(
+            "{finished} verdicts pour {} modules",
+            options.modules.len()
+        ));
     }
     println!("VERDICT : {}", if green { "VERT" } else { "ROUGE" });
     Ok(green)
+}
+
+/// `modules` with those of [`SLOWEST`] in front, the others in their order.
+fn slowest_first(modules: &[usize]) -> Vec<usize> {
+    let mut modules = modules.to_vec();
+    modules.sort_by_key(|&m| {
+        SLOWEST
+            .iter()
+            .position(|&name| name == MODULES[m])
+            .unwrap_or(SLOWEST.len())
+    });
+    modules
+}
+
+/// Runs `job` on every module, [`EMULATORS`] at a time: a free place takes the next module at once. `done` gets each
+/// result as it comes. The first error (or panic) of a job stops the queue once the running ones are finished.
+/// Returns the number of results given to `done`.
+fn run_queue<T: Send>(
+    modules: &[usize],
+    job: impl Fn(usize) -> Result<T, String> + Sync,
+    mut done: impl FnMut(usize, T),
+) -> Result<usize, String> {
+    let next = AtomicUsize::new(0);
+    let (send, results) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..EMULATORS)
+            .map(|_| {
+                let (next, job, send) = (&next, &job, send.clone());
+                scope.spawn(move || {
+                    while let Some(&module) = modules.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        if send.send((module, job(module))).is_err() {
+                            break;
+                        }
+                    }
+                })
+            })
+            .collect();
+        drop(send);
+        let mut finished = 0;
+        let mut error = None;
+        for (module, result) in results {
+            match result {
+                Ok(value) => {
+                    finished += 1;
+                    done(module, value);
+                }
+                Err(e) => {
+                    next.store(modules.len(), Ordering::Relaxed);
+                    error.get_or_insert(e);
+                }
+            }
+        }
+        for worker in workers {
+            if worker.join().is_err() {
+                error.get_or_insert_with(|| "pilote interrompu (panique)".into());
+            }
+        }
+        error.map_or(Ok(finished), Err)
+    })
 }
 
 fn read(path: &Path) -> Result<String, String> {
@@ -168,15 +239,9 @@ fn status(command: &mut Command) -> Result<(), String> {
     }
 }
 
-/// `-D` options renaming the exported symbols of the translated modules, from `symbols.txt`.
-fn renames(symbols: &str) -> String {
-    symbols
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .flat_map(|l| l.split_whitespace().skip(1))
-        .map(|s| format!("-D{s}=ref_{s}"))
-        .collect::<Vec<_>>()
-        .join(" ")
+/// `-D` options renaming the exported symbols of the translated modules (`symbols.txt`).
+fn renames() -> String {
+    NAMES.map(|(_, s)| format!("-D{s}=ref_{s}")).join(" ")
 }
 
 /// Stages the sources in `out/banc68k/rom` and builds `out/banc68k/rom.bin` (and `rom.sym`).
@@ -214,20 +279,15 @@ fn build(root: &Path, lib: &Path) -> Result<PathBuf, String> {
     if llc.is_empty() {
         return Err("LLC non défini : le banc se compile avec le llc épinglé (ADR 0007)".into());
     }
-    status(
-        Command::new(root.join("scripts/core68k.sh"))
-            .arg(&bench)
-            .args([llc.as_str(), "mp-bench68k"])
-            .current_dir(root),
-    )?;
+    if !crate::core68k::build(root, &bench, Some(Path::new(&llc)), "mp-bench68k")? {
+        return Err("le scanner 68000 refuse la bibliothèque du banc".into());
+    }
     copy(&bench, &stage.join("libmpbench.a"))?;
     let rom = out.join("rom.bin");
     status(
         Command::new(root.join("scripts/build_rom.sh"))
             .args([&stage, &rom])
-            .arg(renames(&read(
-                &root.join("crates/mp-bench68k/symbols.txt"),
-            )?))
+            .arg(renames())
             // libmd first (it asks for `main`, given by the bench), and last (runtime of the Rust objects).
             .arg("/sgdk/lib/libmd.a /src/libmpbench.a /src/libmpcore.a /sgdk/lib/libmd.a")
             .current_dir(root),
@@ -289,7 +349,7 @@ enum Outcome {
 }
 
 /// Kills the emulator in every case.
-struct Emulator(Child);
+pub(crate) struct Emulator(pub(crate) Child);
 
 impl Drop for Emulator {
     fn drop(&mut self) {
@@ -436,9 +496,17 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
                 s += &format!("\n  retour : C {:#x}, Rust {:#x}", r.ret_c, r.ret_rust);
             }
             for d in r.diffs.iter().take((r.n_diffs as usize).min(MAX_DIFFS)) {
+                let area = if d.offset & OUT_FLAG != 0 {
+                    "sortie, "
+                } else {
+                    ""
+                };
                 s += &format!(
-                    "\n  octet {} : avant {:#04x}, C {:#04x}, Rust {:#04x}",
-                    d.offset, d.before, d.c, d.rust
+                    "\n  {area}octet {} : avant {:#04x}, C {:#04x}, Rust {:#04x}",
+                    d.offset & !OUT_FLAG,
+                    d.before,
+                    d.c,
+                    d.rust
                 );
             }
             if r.n_diffs as usize > MAX_DIFFS {
@@ -466,13 +534,22 @@ fn describe(module: usize, outcome: &Outcome, time: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::report::RANDOM_CASES;
+    use crate::report::{Func, RANDOM_CASES};
     use std::io::{Read, Write};
 
     const LISTING: &str = "00000200 T _start\n00000300 t _Address_Error\n00000310 t _Zero_Divide\n\
                            00000400 T _VINT\n00001000 T mp_bench_run\n00001100 T mp_bench_tick\n\
                            e0ff0100 D mp_bench_modules\ne0ff0200 B mp_bench_report\n";
     const REPORT_AT: usize = 0x200;
+    const CALLS_AT: usize = offset_of!(Report, calls);
+
+    fn func(name: &str) -> u16 {
+        Func::named(name).0
+    }
+
+    fn effects() -> usize {
+        MODULES.iter().position(|m| *m == "effects").unwrap()
+    }
 
     fn encode(verdict: u16, func: u16, n_diffs: u32) -> Vec<u8> {
         let mut b = MAGIC.to_be_bytes().to_vec();
@@ -481,7 +558,7 @@ mod tests {
             b.extend(u32::to_be_bytes(v));
         }
         b.extend([0, 12, 1, 2, 3, 0]);
-        b.resize(84, 0);
+        b.resize(CALLS_AT, 0);
         for i in 0..NAMES.len() as u32 {
             b.extend((RANDOM_CASES + i).to_be_bytes());
         }
@@ -553,10 +630,66 @@ mod tests {
     fn follow(stops: &[u32], report: Vec<u8>, hang: bool, timeout_ms: u64) -> (Outcome, Vec<u8>) {
         let symbols = Symbols::parse(LISTING).unwrap();
         let (mut gdb, thread) = emulator(stops.to_vec(), report, hang);
-        let outcome = watch(&mut gdb, &symbols, 1, Duration::from_millis(timeout_ms))
-            .unwrap_or_else(Outcome::Lost);
+        let outcome = watch(
+            &mut gdb,
+            &symbols,
+            effects(),
+            Duration::from_millis(timeout_ms),
+        )
+        .unwrap_or_else(Outcome::Lost);
         drop(gdb);
         (outcome, thread.join().unwrap())
+    }
+
+    #[test]
+    fn queue_runs_every_module_once_and_refills_a_free_place() {
+        // The first job only ends once the four others are done: pairs would wait for ever.
+        let short = std::sync::Barrier::new(2);
+        let left = AtomicUsize::new(4);
+        let mut seen = Vec::new();
+        let finished = run_queue(
+            &[7, 1, 2, 3, 4],
+            |m| {
+                if m == 7 || left.fetch_sub(1, Ordering::SeqCst) == 1 {
+                    short.wait();
+                }
+                Ok(m * 10)
+            },
+            |m, v| seen.push((m, v)),
+        );
+        assert_eq!(finished, Ok(5));
+        seen.sort_unstable();
+        assert_eq!(seen, [(1, 10), (2, 20), (3, 30), (4, 40), (7, 70)]);
+    }
+
+    #[test]
+    fn queue_reports_errors_and_panics() {
+        let modules: Vec<usize> = (0..100).collect();
+        let started = AtomicUsize::new(0);
+        let job = |m: usize| {
+            started.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(5));
+            if m == 0 {
+                Err("rompu".to_string())
+            } else {
+                Ok(())
+            }
+        };
+        assert_eq!(run_queue(&modules, job, |_, ()| ()), Err("rompu".into()));
+        assert!(started.load(Ordering::SeqCst) < modules.len());
+        let panics =
+            |m: usize| -> Result<(), String> { if m == 1 { panic!("test") } else { Ok(()) } };
+        assert!(run_queue(&[0, 1], panics, |_, ()| ()).is_err());
+    }
+
+    #[test]
+    fn slowest_modules_start_first_and_none_is_lost() {
+        assert!(SLOWEST.iter().all(|name| MODULES.contains(name)));
+        let all: Vec<usize> = (0..MODULES.len()).collect();
+        let mut order = slowest_first(&all);
+        assert_eq!(MODULES[order[0]], "sim");
+        order.sort_unstable();
+        assert_eq!(order, all);
     }
 
     #[test]
@@ -568,24 +701,26 @@ mod tests {
     fn green_after_a_few_ticks_with_the_module_selected() {
         let (outcome, ram) = follow(
             &[0x1000, 0x1100, 0x1100, 0x1100],
-            encode(GREEN, 7, 0),
+            encode(GREEN, func("sim_apply_effects"), 0),
             false,
             5000,
         );
         let Outcome::Green(r) = &outcome else {
-            panic!("{}", describe(1, &outcome, Duration::ZERO))
+            panic!("{}", describe(effects(), &outcome, Duration::ZERO))
         };
-        assert_eq!(r.calls[12], RANDOM_CASES + 12);
-        assert_eq!(ram[0x100..0x102], [0, 0b10]);
+        let last = NAMES.len() - 1;
+        assert_eq!(r.calls[last], RANDOM_CASES + last as u32);
+        assert_eq!(ram[0x100..0x102], (1u16 << effects()).to_be_bytes());
     }
 
     #[test]
     fn green_with_too_few_cases_is_a_failure() {
-        let mut report = encode(GREEN, 7, 0);
+        let mut report = encode(GREEN, func("sim_apply_effects"), 0);
         // `sim_effect_scale`, one case short.
-        report[84 + 4 * 5..84 + 4 * 6].copy_from_slice(&(RANDOM_CASES - 1).to_be_bytes());
+        let at = CALLS_AT + 4 * func("sim_effect_scale") as usize;
+        report[at..at + 4].copy_from_slice(&(RANDOM_CASES - 1).to_be_bytes());
         let (outcome, _) = follow(&[0x1000, 0x1100], report, false, 5000);
-        let text = describe(1, &outcome, Duration::ZERO);
+        let text = describe(effects(), &outcome, Duration::ZERO);
         assert!(text.contains("effects    ROUGE"), "{text}");
         assert!(text.contains("sim_effect_scale : 9999 cas"), "{text}");
     }
@@ -598,9 +733,14 @@ mod tests {
 
     #[test]
     fn red_names_the_function_the_inputs_and_the_bytes() {
-        let (outcome, _) = follow(&[0x1000, 0x1100], encode(RED, 6, 1), false, 5000);
+        let (outcome, _) = follow(
+            &[0x1000, 0x1100],
+            encode(RED, func("sim_apply_effect"), 1),
+            false,
+            5000,
+        );
         assert!(matches!(outcome, Outcome::Red(_)));
-        let text = describe(1, &outcome, Duration::ZERO);
+        let text = describe(effects(), &outcome, Duration::ZERO);
         for part in [
             "effects    ROUGE",
             "sim_apply_effect, cas n° 42, entrées 0x6 0xfffffffd 0x0",
@@ -613,8 +753,13 @@ mod tests {
 
     #[test]
     fn an_exception_is_a_failure_with_its_culprit() {
-        let (outcome, _) = follow(&[0x1000, 0x1100, 0x300], encode(1, 6, 0), false, 5000);
-        let text = describe(1, &outcome, Duration::ZERO);
+        let (outcome, _) = follow(
+            &[0x1000, 0x1100, 0x300],
+            encode(1, func("sim_apply_effect"), 0),
+            false,
+            5000,
+        );
+        let text = describe(effects(), &outcome, Duration::ZERO);
         assert!(
             matches!(outcome, Outcome::Crash("_Address_Error", _)),
             "{text}"
@@ -627,7 +772,7 @@ mod tests {
         // Ticks go on, the bench never ends.
         let mut stops = vec![0x1100; 200_000];
         stops[0] = 0x1000;
-        let (outcome, _) = follow(&stops, encode(1, 6, 0), false, 100);
+        let (outcome, _) = follow(&stops, encode(1, func("sim_apply_effect"), 0), false, 100);
         assert!(matches!(outcome, Outcome::Hung(_)));
         // Silent emulator, then an emulator that quits.
         let (outcome, _) = follow(&[0x1000, 0x1100, 0x1100], vec![], true, 100);
@@ -646,29 +791,34 @@ mod tests {
         let s = Symbols::parse(LISTING).unwrap();
         assert_eq!((s.report, s.run, s.tick), (0xFF_0200, 0x1000, 0x1100));
         assert!(Symbols::parse("00000400 T _VINT\n00000300 t _Address_Error\n").is_err());
-        assert!(options(&["opinion".into()]).is_err());
-        assert_eq!(options(&["regions".into()]).unwrap().modules, [2]);
-        assert_eq!(options(&[]).unwrap().modules, [0, 1, 2]);
-        assert_eq!(
-            renames("# x y\nrng rng_seed rng_next\n"),
-            "-Drng_seed=ref_rng_seed -Drng_next=ref_rng_next"
-        );
+        assert!(options(&["nosuchmodule".into()]).is_err());
+        let last = MODULES.len() - 1;
+        let one = options(&[MODULES[last].into()]).unwrap();
+        assert_eq!(one.modules, [last]);
+        let all: Vec<usize> = (0..MODULES.len()).collect();
+        assert_eq!(options(&[]).unwrap().modules, all);
+        let renames = renames();
+        assert!(renames.starts_with("-D"), "{renames}");
+        for part in [
+            "-Drng_seed=ref_rng_seed",
+            "-Dregion_profiles=ref_region_profiles ",
+        ] {
+            assert!(renames.contains(part), "{part:?} missing in {renames}");
+        }
     }
 
-    /// `symbols.txt` (what is renamed) and the report (what is compared) must list the same functions.
     #[test]
-    fn symbols_file_and_report_agree() {
-        let text = include_str!("../../../crates/mp-bench68k/symbols.txt");
-        let listed: Vec<(&str, &str)> = text
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-            .flat_map(|l| {
-                let mut words = l.split_whitespace();
-                let module = words.next().unwrap();
-                words.map(move |s| (module, s))
-            })
-            .collect();
-        assert_eq!(listed, NAMES);
+    fn a_byte_of_the_output_is_named_as_such() {
+        let mut r = decode(&encode(RED, func("sim_apply_effect"), 1));
+        r.diffs[0].offset = OUT_FLAG | 16;
+        let text = describe(effects(), &Outcome::Red(r), Duration::ZERO);
+        assert!(text.contains("sortie, octet 16 : avant"), "{text}");
+    }
+
+    #[test]
+    fn tables_need_one_case_per_entry() {
+        assert_eq!(min_cases("region_profiles"), 13);
+        assert_eq!(min_cases("rng_next"), RANDOM_CASES);
         assert!(NAMES.iter().all(|n| MODULES.contains(&n.0)));
     }
 }

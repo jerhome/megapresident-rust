@@ -31,7 +31,8 @@ mesurée par `m68k-elf-size` :
   calcul (`budget`) avant de trancher. Le profil du dépôt reste `"s"`.
 - Sans le ramasse-miettes, l'archive contient tout `core` (1,3 Mo d'objet, dont 12 fonctions inutilisées avec des
   `BRA.L`) : le scanner ne peut être exigeant que sur le code atteignable depuis les exports.
-- Le scanner (`scripts/scan68k.sh`, ex-`scan_long_branches.sh`) ne signale rien sur les deux archives.
+- Le scanner (`tools/scan68k`, ex-`scan_long_branches.sh`, lancé par `cargo xtask core68k`) ne signale rien sur les
+  deux archives.
 - Référence C : taille de `rng.c` seul non mesurée (GCC l'intègre à ses appelants) ; l'effet global est l'écart
   d'`_etext` ci-dessus.
 
@@ -75,7 +76,7 @@ correspondant. Heuristique : elle peut signaler une copie voulue, et ne voit pas
 | chaîne rustc + opt + llc 23.1.6 (celui de rustc) | les mêmes 7 cas ; objet **identique octet pour octet** à celui de rustc (6 528 octets) : la chaîne reproduit rustc |
 | chaîne rustc + opt + llc 24.0.0git (a3d24e4a4eb6, assertions) | **aucun** ; le code contient des `movew %sr,%sp@-` ... `movew %sp@+,%ccr` autour des copies |
 
-**Chaîne** (`scripts/core68k.sh`, `make core68k LLC=<llc>`) : `cargo rustc -Zbuild-std=core ... -C save-temps`
+**Chaîne** (`cargo xtask core68k`, `make core68k LLC=<llc>`) : `cargo rustc -Zbuild-std=core ... -C save-temps`
 conserve le module fusionné d'avant l'optimisation LTO (`*.lto.after-restriction.bc`, 850 000 octets) ;
 `opt -passes='lto<O2>'` (composant `llvm-tools` de la nightly, ajouté à `rust-toolchain.toml`) rejoue la passe LTO de
 rustc ; `llc -mtriple=m68k-unknown-none-elf -mcpu=M68000 -O2 -filetype=obj -function-sections -data-sections` fait
@@ -141,3 +142,40 @@ Même Mac, mêmes cas. Durée par module, lancement de l'émulateur compris :
   rouge en 1,0 s.
 - Vérifications complètes sur OVH le même jour : `make check` vert, `make partie68k` à 0 pixel de différence, 350 s en
   tout avec `make -j3`.
+
+## Groupe 2 du cœur, avec le `llc` corrigé (2026-12-23, ticket #4)
+
+Sur OVH, `llc` `a3d24e4a4eb6+pr233572` (second bug de `llc`, indice des tableaux locaux : ADR 0007), arbre 6d64841.
+Scanner propre sur le banc et sur `mp-ffi`.
+
+| Module | Cas | Durée du banc 68000 |
+|---|---|---|
+| `rng` | 40 301 | 3,4 s |
+| `effects` | 41 372 | 5,0 s |
+| `regions` | 40 157 | 24,5 s |
+| `opinion` | 20 072 | 11,5 s |
+| `economy` | 10 004 | 3,8 s |
+| `parliament` | 70 675 | 6,0 s |
+| `senate` | 100 920 | 13,2 s |
+
+- Les sept modules sont verts ; `make check` vert ; `make partie` : traces identiques (36 parties, 1 411 tours).
+- `make partie68k` : 0 pixel de différence, 248 s.
+- Part de Rust (`cargo xtask ratio`) : 4,5 % avant le lot, 10,4 % après.
+
+## Vérifications 68000 accélérées (2026-12-23)
+
+Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9adb).
+
+- `make partie68k` : les deux ROM tournent en même temps et l'écran final est capturé dès qu'il apparaît, au lieu de
+  deux attentes fixes de 110 s à la suite (242 s en tout). Résultat inchangé : 0 pixel de différence ; contre-épreuve
+  (`rng.c` modifié) rouge, 9 056 pixels.
+- `make banc68k` : file continue de deux émulateurs, modules les plus longs d'abord. Les 15 modules sont verts, mêmes
+  nombres de cas ; 148 s compilation de xtask comprise.
+- Vitesse, visible depuis que la durée est mesurée : sur OVH sans autre travail de notre part, deux essais, la ROM C
+  finit en 71,1 et 71,8 s, la ROM hybride en 98,5 et 96,7 s (démarrage de l'émulateur compris, pas de 2 s). Le cœur
+  Rust est donc 37 % plus lent sur cette partie, soit environ 18 ms de plus par tour en moyenne (une image) ; le tour
+  le plus lourd n'est pas mesuré. Piste non essayée : `opt-level` (`"s"` aujourd'hui).
+- Validation du tout avec le `llc` `+pr233572+extload` (c85fb32) : `make check`, `make banc68k` (15 modules) et
+  `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
+- Pile maximale (`make pile`, 3cb9adb) : 882 octets en hybride, 1 042 en C, pour une réserve de 2 048.
+- Part de Rust (`cargo xtask ratio`) : 10,4 % avant la fusion du cœur, 31,8 % après.

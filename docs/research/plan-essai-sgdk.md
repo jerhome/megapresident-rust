@@ -233,7 +233,7 @@ Limite : 3 cycles de la boucle d'échec par étape, puis l'utilisateur.
 | Rendu, étape B | aide page 3 et page 8 : 3 captures C et 3 hybrides, les 6 identiques |
 | Non-régression | démos 1, 3, 5 et 8 figées : identiques ; un écart limité à un élément animé n'est admis que si le nombre d'images perdues diffère, et il est consigné |
 | Manette | le script atteint la bonne page (prouvé par l'image) ; lecture réelle de la manette : essai manuel par l'utilisateur dans BlastEm |
-| Liens | `scripts/scan68k.sh` : aucun `BRA.L` ; aucune `R_68K_PC16` ; aucun symbole de `compiler_builtins` |
+| Liens | `tools/scan68k` : aucun `BRA.L` ; aucune `R_68K_PC16` ; aucun symbole de `compiler_builtins` |
 | C ajouté | 0 ligne de C écrite à la main dans la ROM hybride, hors fichier de gel |
 | `unsafe` | seulement dans `sgdk-sys` et `mp-ffi`, un `// SAFETY:` par bloc |
 | Vitesse, étape A | 100 appels de `bench_draw`, durée lue par `getSubTick` : Rust ≤ 125 % du C |
@@ -264,9 +264,11 @@ Repli général, du moins au plus coûteux pour la part de Rust :
 
 ## 4. Indicateur
 
-`scripts/rust_ratio.sh` (option `--value` pour le seul pourcentage) :
+`cargo xtask ratio` (option `--value` pour le seul pourcentage),
+après `make ref` :
 
-- **numérateur** : lignes de code Rust de `crates/`, hors fichiers générés, tests et `mp-diff` ;
+- **numérateur** : lignes de code Rust de `crates/`, hors fichiers générés, tests et bancs de test
+  (`mp-diff`, `mp-bench68k`) ;
 - **dénominateur** : ce numérateur plus les lignes de C de la référence non traduites (`.c` et `.h` de `src/`),
   hors fichiers générés (marqueur en tête de fichier, 1 586 lignes) et hors `src/boot/` ;
 - une ligne de code est une ligne non vide qui n'est pas qu'un commentaire ;

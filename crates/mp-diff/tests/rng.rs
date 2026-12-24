@@ -2,7 +2,7 @@
 //! State compared after every call (every field of `Rng`), plus the value returned.
 
 use mp_core::rng::Rng;
-use mp_diff::{Calls, Mismatch, Sweep, compare, refc};
+use mp_diff::{Calls, Mismatch, Sweep, check, compare, refc};
 
 const MODULE: &str = "rng";
 
@@ -23,7 +23,11 @@ impl Pair {
     }
 
     /// Every field of `Rng` (a single one today), C against Rust.
-    fn state(&self, function: &'static str, input: &dyn Fn() -> String) -> Result<(), Mismatch> {
+    fn state(
+        &self,
+        function: &'static str,
+        input: &dyn Fn() -> String,
+    ) -> Result<(), Box<Mismatch>> {
         compare(
             MODULE,
             function,
@@ -34,47 +38,41 @@ impl Pair {
         )
     }
 
-    fn seed(&mut self, seed: u32) -> Result<(), Mismatch> {
+    fn seed(&mut self, seed: u32) -> Result<(), Box<Mismatch>> {
         refc::rng::seed(&mut self.c, seed);
         self.rust.seed(seed);
-        self.calls.tick();
+        self.calls.tick("rng_seed");
         self.state("rng_seed", &|| format!("seed={seed:#x}"))
     }
 
-    fn next(&mut self) -> Result<(), Mismatch> {
+    fn next(&mut self) -> Result<(), Box<Mismatch>> {
         let before = self.c.state;
         let c = refc::rng::next(&mut self.c);
         let r = self.rust.next_u32();
-        self.calls.tick();
+        self.calls.tick("rng_next");
         let input = || format!("state={before:#x}");
         compare(MODULE, "rng_next", input, "return", c, r)?;
         self.state("rng_next", &input)
     }
 
-    fn below(&mut self, n: u16) -> Result<(), Mismatch> {
+    fn below(&mut self, n: u16) -> Result<(), Box<Mismatch>> {
         let before = self.c.state;
         let c = refc::rng::below(&mut self.c, n);
         let r = self.rust.below(n);
-        self.calls.tick();
+        self.calls.tick("rng_below");
         let input = || format!("state={before:#x}, n={n}");
         compare(MODULE, "rng_below", input, "return", c, r)?;
         self.state("rng_below", &input)
     }
 
-    fn range(&mut self, lo: i16, hi: i16) -> Result<(), Mismatch> {
+    fn range(&mut self, lo: i16, hi: i16) -> Result<(), Box<Mismatch>> {
         let before = self.c.state;
         let c = refc::rng::range(&mut self.c, lo, hi);
         let r = self.rust.range(lo, hi);
-        self.calls.tick();
+        self.calls.tick("rng_range");
         let input = || format!("state={before:#x}, lo={lo}, hi={hi}");
         compare(MODULE, "rng_range", input, "return", c, r)?;
         self.state("rng_range", &input)
-    }
-}
-
-fn check(r: Result<(), Mismatch>) {
-    if let Err(m) = r {
-        panic!("{m}");
     }
 }
 
@@ -154,7 +152,7 @@ fn bounds() {
                 check(p.range(lo, hi));
             }
         }
-        calls += p.calls.0;
+        calls += p.calls.total();
     }
     println!("rng bounds: {calls} calls");
 }
@@ -174,7 +172,7 @@ fn raw_states() {
             check(p.range(i16::MIN, i16::MAX));
             check(p.range(-3, 3));
         }
-        calls += p.calls.0;
+        calls += p.calls.total();
     }
     println!("rng raw states: {calls} calls");
 }
@@ -185,7 +183,7 @@ fn random_sweep() {
     let mut gen_ = Sweep(0x1234_5678_9ABC_DEF0);
     let mut p = Pair::new(1);
     let total: u64 = 4_000_000;
-    while p.calls.0 < total {
+    while p.calls.total() < total {
         let r = gen_.next_u64();
         let arg = (r >> 32) as u32;
         let step = match r & 7 {
@@ -208,8 +206,12 @@ fn random_sweep() {
         };
         check(step);
     }
-    assert!(p.calls.0 >= 1_000_000);
-    println!("rng random sweep: {} calls", p.calls.0);
+    p.calls.require(
+        "rng random sweep",
+        &["rng_seed", "rng_next", "rng_below", "rng_range"],
+        400_000,
+        1_000_000,
+    );
 }
 
 /// A long uninterrupted sequence from each boundary seed.
@@ -227,7 +229,7 @@ fn long_runs() {
                 _ => check(p.below(u16::MAX)),
             }
         }
-        calls += p.calls.0;
+        calls += p.calls.total();
     }
     println!("rng long runs: {calls} calls");
 }

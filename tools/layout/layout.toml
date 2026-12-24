@@ -121,7 +121,7 @@ fields = [
 
 [[struct]]
 c = "TurnReport"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::sim::TurnReport"
 header = "sim/sim.h"
 size = 42
 align = 2
@@ -148,7 +148,7 @@ fields = [
 
 [[struct]]
 c = "ElectionResult"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::election::ElectionResult"
 header = "sim/election.h"
 size = 24
 align = 2
@@ -162,7 +162,7 @@ fields = [
 
 [[struct]]
 c = "LegislativeResult"
-# C only: no Rust structure yet (add `rust = "mp_core::..."` once it exists)
+rust = "mp_core::institutions::LegislativeResult"
 header = "sim/institutions.h"
 size = 28
 align = 2
@@ -207,4 +207,109 @@ fields = [
     { c = "sens", rust = "sens", type = "u8[6]", offset = 5, size = 6 },
     { c = "sens_unemp", rust = "sens_unemp", type = "u8", offset = 11, size = 1 },
     { c = "pop_share", rust = "pop_share", type = "u16", offset = 12, size = 2 },
+]
+
+[[struct]]
+c = "VoteResult"
+rust = "mp_core::parliament::VoteResult"
+header = "sim/parliament.h"
+size = 22
+align = 2
+fields = [
+    { c = "pour", rust = "pour", type = "u8[5]", offset = 0, size = 5 },
+    { c = "score", rust = "score", type = "s16[5]", offset = 6, size = 10 },
+    { c = "votes_pour", rust = "votes_pour", type = "u16", offset = 16, size = 2 },
+    { c = "votes_contre", rust = "votes_contre", type = "u16", offset = 18, size = 2 },
+    { c = "adopted", rust = "adopted", type = "u8", offset = 20, size = 1 },
+]
+
+[[struct]]
+c = "EventCond"
+rust = "mp_core::events::EventCond"
+header = "sim/events.h"
+size = 4
+align = 2
+fields = [
+    { c = "var", rust = "var", type = "u8", offset = 0, size = 1 },
+    { c = "op", rust = "op", type = "u8", offset = 1, size = 1 },
+    { c = "value", rust = "value", type = "s16", offset = 2, size = 2 },
+]
+
+[[struct]]
+c = "EventChoice"
+rust = "mp_core::events::EventChoice"
+header = "sim/events.h"
+size = 13
+align = 1
+fields = [
+    { c = "n_effects", rust = "n_effects", type = "u8", offset = 0, size = 1 },
+    { c = "effects", rust = "effects", type = "Effect[6]", offset = 1, size = 12 },
+]
+
+[[struct]]
+c = "EventDef"
+rust = "mp_core::events::EventDef"
+header = "sim/events.h"
+size = 46
+align = 2
+fields = [
+    { c = "id", rust = "id", type = "u8", offset = 0, size = 1 },
+    { c = "weight", rust = "weight", type = "u8", offset = 1, size = 1 },
+    { c = "cond", rust = "cond", type = "EventCond", offset = 2, size = 4 },
+    { c = "n_choices", rust = "n_choices", type = "u8", offset = 6, size = 1 },
+    { c = "choices", rust = "choices", type = "EventChoice[3]", offset = 7, size = 39 },
+]
+
+[[struct]]
+c = "LawDef"
+rust = "mp_core::laws::LawDef"
+header = "sim/laws.h"
+size = 27
+align = 1
+fields = [
+    { c = "id", rust = "id", type = "u8", offset = 0, size = 1 },
+    { c = "cost", rust = "cost", type = "u8", offset = 1, size = 1 },
+    { c = "delay_q", rust = "delay_q", type = "u8", offset = 2, size = 1 },
+    { c = "orientation", rust = "orientation", type = "s8", offset = 3, size = 1 },
+    { c = "n_effects", rust = "n_effects", type = "u8", offset = 4, size = 1 },
+    { c = "n_immediate", rust = "n_immediate", type = "u8", offset = 5, size = 1 },
+    { c = "effects", rust = "effects", type = "Effect[6]", offset = 6, size = 12 },
+    { c = "immediate", rust = "immediate", type = "Effect[4]", offset = 18, size = 8 },
+    { c = "sovereign", rust = "sovereign", type = "u8", offset = 26, size = 1 },
+]
+
+[[struct]]
+c = "RefResult"
+rust = "mp_core::actions::RefResult"
+header = "sim/actions.h"
+size = 14
+align = 2
+fields = [
+    { c = "yes_elec", rust = "yes_elec", type = "s16[5]", offset = 0, size = 10 },
+    { c = "yes", rust = "yes", type = "s16", offset = 10, size = 2 },
+    { c = "adopted", rust = "adopted", type = "u8", offset = 12, size = 1 },
+]
+
+[[struct]]
+c = "BudgetPlan"
+rust = "mp_core::budget::BudgetPlan"
+header = "sim/budget.h"
+size = 6
+align = 1
+fields = [
+    { c = "lvl", rust = "lvl", type = "s8[6]", offset = 0, size = 6 },
+]
+
+[[struct]]
+c = "SimSetup"
+rust = "mp_core::sim::SimSetup"
+header = "sim/sim.h"
+size = 8
+align = 2
+fields = [
+    { c = "orientation", rust = "orientation", type = "u8", offset = 0, size = 1 },
+    { c = "pm", rust = "pm", type = "u8", offset = 1, size = 1 },
+    { c = "difficulty", rust = "difficulty", type = "u8", offset = 2, size = 1 },
+    { c = "turns_per_year", rust = "turns_per_year", type = "u8", offset = 3, size = 1 },
+    { c = "seed", rust = "seed", type = "u32", offset = 4, size = 4 },
 ]

@@ -1,5 +1,7 @@
 //! Translation of `src/sim/regions.c` / `regions.h` (reference tag v4.1).
 
+use crate::laws::*;
+use crate::sim::sim_popularity;
 use crate::sim_state::*;
 
 // Regions, in the order of the C enum (`REG_*`, regions.h; same order as `REGION_*` of src/ui/ui_map.h).
@@ -18,22 +20,6 @@ pub const REG_PACA: u8 = 11;
 pub const REG_CORSE: u8 = 12;
 pub const REG_END: u8 = 13;
 const _: () = assert!(REG_END as usize == REG_COUNT);
-
-// Law identifiers used by `REGION_LAWS` (`LOI_*`, sim/laws.h; values checked against GCC).
-const LOI_SMIC: u8 = 0;
-const LOI_RENOV: u8 = 2;
-const LOI_POLICE: u8 = 3;
-const LOI_CIR: u8 = 4;
-const LOI_ENERGIE: u8 = 9;
-const LOI_TRANSPORTS: u8 = 10;
-const LOI_IMMIGRATION: u8 = 11;
-const LOI_LOGEMENT: u8 = 14;
-const LOI_VOLS_COURTS: u8 = 18;
-const LOI_DESERTS_MED: u8 = 19;
-const LOI_ENCADREMENT: u8 = 24;
-const LOI_BIO_CANTINE: u8 = 25;
-const LOI_AGRI_PRODUCT: u8 = 36;
-const LOI_CARBONE: u8 = 37;
 
 const SENS_REF: i32 = 3;
 const SENS_DIV: i32 = 50;
@@ -128,26 +114,6 @@ const REGION_LAWS: [RegionLaw; 38] = [
     (LOI_CARBONE, REG_HAUTS_DE_FRANCE, -6),
     (LOI_CARBONE, REG_BOURGOGNE_FRANCHE_COMTE, -6),
 ];
-
-/// National electorate weights (`elec_weight`, sim/sim.c:109).
-// TODO(sim): `elec_weight` and `sim_popularity` are still defined by sim.c (C). They are
-// copied here, unexported, until `sim` is translated; then this copy goes away.
-const ELEC_WEIGHT: [u8; ELEC_COUNT as usize] = [26, 22, 12, 28, 12];
-
-/// Private copy of `sim_popularity` (sim.c:111-117), identical. Not exported: sim.c still
-/// defines the C symbol.
-fn sim_popularity(c: &Country) -> i16 {
-    let mut p: i32 = 0;
-    for e in 0..ELEC_COUNT as usize {
-        p += ELEC_WEIGHT[e] as i32 * c.opinion[e] as i32;
-    }
-    ((p + 50) / 100) as i16
-}
-
-/// `law_is_adopted` (laws.c:196): inlined, it is `law_mask_get` on `laws_adopted`.
-fn law_is_adopted(c: &Country, id: u8) -> u8 {
-    law_mask_get(&c.laws_adopted, id)
-}
 
 /// Target of the gap between a region and the national opinion (tenths of %): pillars,
 /// unemployment, adopted laws (regions.c:62-76). Invalid region: 0.

@@ -282,6 +282,20 @@ pub fn count_instructions(text: &str) -> usize {
     split_sections(text).iter().map(|s| s.insns.len()).sum()
 }
 
+/// [`scan`] preceded by the guards against a silent success: fails on an input that is not an objdump listing, or
+/// with no decoded instruction.
+pub fn check_listing(text: &str, checks: Checks) -> Result<Vec<Finding>, &'static str> {
+    if !text.contains("file format") {
+        return Err("input is not an objdump listing");
+    }
+    if count_instructions(text) == 0 {
+        return Err(
+            "no instruction decoded in the listing (empty library or wrong objdump format)",
+        );
+    }
+    Ok(scan(text, checks))
+}
+
 /// Runs the requested checks over a whole listing.
 pub fn scan(text: &str, checks: Checks) -> Vec<Finding> {
     let mut findings = Vec::new();

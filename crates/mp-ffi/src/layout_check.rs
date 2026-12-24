@@ -4,8 +4,19 @@
 
 use core::mem::{align_of, offset_of, size_of};
 
+use mp_core::actions::RefResult;
+use mp_core::budget::BudgetPlan;
+use mp_core::election::ElectionResult;
+use mp_core::events::EventChoice;
+use mp_core::events::EventCond;
+use mp_core::events::EventDef;
+use mp_core::institutions::LegislativeResult;
+use mp_core::laws::LawDef;
+use mp_core::parliament::VoteResult;
 use mp_core::regions::RegionProfile;
 use mp_core::rng::Rng;
+use mp_core::sim::SimSetup;
+use mp_core::sim::TurnReport;
 use mp_core::sim_state::Country;
 use mp_core::sim_state::Effect;
 use mp_core::sim_state::LawMask;
@@ -119,9 +130,106 @@ check_field!(Country, bud_amend_from, 182, 1);
 check_field!(Country, cohab_def_adj, 183, 1);
 check_field!(Country, rng, 184, 4);
 
+// TurnReport (sim/sim.h)
+check_struct!(TurnReport, 42, 2);
+check_field!(TurnReport, n_matured, 0, 1);
+check_field!(TurnReport, matured, 1, 8);
+check_field!(TurnReport, cp_gain, 9, 1);
+check_field!(TurnReport, popularity_before, 10, 2);
+check_field!(TurnReport, popularity_after, 12, 2);
+check_field!(TurnReport, censure, 14, 1);
+check_field!(TurnReport, censure_votes, 16, 2);
+check_field!(TurnReport, new_pm, 18, 1);
+check_field!(TurnReport, impeach, 19, 1);
+check_field!(TurnReport, impeach_votes, 20, 2);
+check_field!(TurnReport, budget_reconduit, 22, 1);
+check_field!(TurnReport, affair, 23, 1);
+check_field!(TurnReport, impeach_senate_votes, 24, 2);
+check_field!(TurnReport, gov_law, 26, 1);
+check_field!(TurnReport, budget_gov, 27, 1);
+check_field!(TurnReport, senate_renewed, 28, 1);
+check_field!(TurnReport, senate_before, 30, 10);
+check_field!(TurnReport, senate_amend, 40, 1);
+
+// ElectionResult (sim/election.h)
+check_struct!(ElectionResult, 24, 2);
+check_field!(ElectionResult, cand, 0, 5);
+check_field!(ElectionResult, round1, 6, 10);
+check_field!(ElectionResult, finalist, 16, 2);
+check_field!(ElectionResult, round2, 18, 4);
+check_field!(ElectionResult, elected, 22, 1);
+
+// LegislativeResult (sim/institutions.h)
+check_struct!(LegislativeResult, 28, 2);
+check_field!(LegislativeResult, seats_before, 0, 10);
+check_field!(LegislativeResult, seats_after, 10, 10);
+check_field!(LegislativeResult, bloc_before, 20, 2);
+check_field!(LegislativeResult, bloc_after, 22, 2);
+check_field!(LegislativeResult, majority, 24, 1);
+check_field!(LegislativeResult, won, 25, 1);
+check_field!(LegislativeResult, cohab_started, 26, 1);
+check_field!(LegislativeResult, cohab_ended, 27, 1);
+
 // RegionProfile (sim/regions.h)
 check_struct!(RegionProfile, 14, 2);
 check_field!(RegionProfile, weight, 0, 5);
 check_field!(RegionProfile, sens, 5, 6);
 check_field!(RegionProfile, sens_unemp, 11, 1);
 check_field!(RegionProfile, pop_share, 12, 2);
+
+// VoteResult (sim/parliament.h)
+check_struct!(VoteResult, 22, 2);
+check_field!(VoteResult, pour, 0, 5);
+check_field!(VoteResult, score, 6, 10);
+check_field!(VoteResult, votes_pour, 16, 2);
+check_field!(VoteResult, votes_contre, 18, 2);
+check_field!(VoteResult, adopted, 20, 1);
+
+// EventCond (sim/events.h)
+check_struct!(EventCond, 4, 2);
+check_field!(EventCond, var, 0, 1);
+check_field!(EventCond, op, 1, 1);
+check_field!(EventCond, value, 2, 2);
+
+// EventChoice (sim/events.h)
+check_struct!(EventChoice, 13, 1);
+check_field!(EventChoice, n_effects, 0, 1);
+check_field!(EventChoice, effects, 1, 12);
+
+// EventDef (sim/events.h)
+check_struct!(EventDef, 46, 2);
+check_field!(EventDef, id, 0, 1);
+check_field!(EventDef, weight, 1, 1);
+check_field!(EventDef, cond, 2, 4);
+check_field!(EventDef, n_choices, 6, 1);
+check_field!(EventDef, choices, 7, 39);
+
+// LawDef (sim/laws.h)
+check_struct!(LawDef, 27, 1);
+check_field!(LawDef, id, 0, 1);
+check_field!(LawDef, cost, 1, 1);
+check_field!(LawDef, delay_q, 2, 1);
+check_field!(LawDef, orientation, 3, 1);
+check_field!(LawDef, n_effects, 4, 1);
+check_field!(LawDef, n_immediate, 5, 1);
+check_field!(LawDef, effects, 6, 12);
+check_field!(LawDef, immediate, 18, 8);
+check_field!(LawDef, sovereign, 26, 1);
+
+// RefResult (sim/actions.h)
+check_struct!(RefResult, 14, 2);
+check_field!(RefResult, yes_elec, 0, 10);
+check_field!(RefResult, yes, 10, 2);
+check_field!(RefResult, adopted, 12, 1);
+
+// BudgetPlan (sim/budget.h)
+check_struct!(BudgetPlan, 6, 1);
+check_field!(BudgetPlan, lvl, 0, 6);
+
+// SimSetup (sim/sim.h)
+check_struct!(SimSetup, 8, 2);
+check_field!(SimSetup, orientation, 0, 1);
+check_field!(SimSetup, pm, 1, 1);
+check_field!(SimSetup, difficulty, 2, 1);
+check_field!(SimSetup, turns_per_year, 3, 1);
+check_field!(SimSetup, seed, 4, 4);
