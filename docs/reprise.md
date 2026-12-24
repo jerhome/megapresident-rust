@@ -1,6 +1,6 @@
 # Point de reprise
 
-État au 2026-12-24, 11:53. À vérifier avec `git log` et `gh issue list` avant de travailler.
+État au 2026-12-24, 12:55. À vérifier avec `git log` et `gh issue list` avant de travailler.
 
 ## Fait
 
@@ -24,8 +24,10 @@
 
 ## À savoir
 
-- `make core68k` refuse les anciens `llc`. Le nouveau est sur OVH, dans `~/other/opt/llvm-m68k-ext-load/bin` ; les copies
-  des autres postes sont à mettre à jour.
+- `make core68k` refuse les anciens `llc`. Le nouveau est sur OVH, dans `~/other/opt/llvm-m68k-ext-load/bin`, et sur le
+  Mac (construit nativement, `make core68k` propre) ; la copie de l'autre poste est à mettre à jour.
+- Sur le Mac, `make partie68k` ne tourne pas (ImageMagick absent, BlastEm seulement en version Linux) : le lancer sur
+  OVH, et comparer les vitesses en temps émulé, pas en secondes (machine partagée).
 
 ## Décisions qui attendent l'utilisateur
 
