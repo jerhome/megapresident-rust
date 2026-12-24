@@ -110,11 +110,22 @@ Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/r
 
 `llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier `LLVM_COMMIT` à
 côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
-`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation : `cargo xtask llvm-m68k
+`~/other/opt/llvm-m68k-ext-load/bin` sur OVH (à passer dans `LLC`, voir ci-dessous). Recompilation : `cargo xtask llvm-m68k
 DOSSIER` (~1 h à 1 h 30), qui applique `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572) et
 `tools/llvm/m68k-extending-load.patch` ; `--check LLC` contrôle un `llc` déjà construit. Commit attendu :
 `tools/llvm-commit` (`<sha>+pr233572+extload`) ; `make core68k` refuse un `LLVM_COMMIT` absent ou différent, et échoue
 si le défaut de `LLC` est introuvable (`LLC=` vide reste la contre-épreuve).
+
+Sur OVH, depuis n'importe quel poste autorisé (accès et règles : `../agents-home/docs/ovh.md`) : copier les fichiers
+suivis (`git ls-files -z | rsync -a --from0 --files-from=- ./ <OVH>:src/<copie>/`, une copie par ticket et par poste),
+puis, dans la copie, en tâche détachée :
+
+```bash
+. ~/other/env.sh
+export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock SGDK_DOCKER_USER=0:0
+export PATH="$HOME/other/opt/mp-tools/bin:$PATH"
+nice -n 10 make banc68k LLC=$HOME/other/opt/llvm-m68k-ext-load/bin/llc   # ou core68k, partie68k
+```
 
 ## Agent skills
 

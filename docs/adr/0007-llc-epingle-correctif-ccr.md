@@ -44,8 +44,8 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
    correctifs `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
    d'indice des tableaux locaux perdu) et `tools/llvm/m68k-extending-load.patch` (chargements étendus), cible M68k
    seule, `Release` avec assertions activées. Construit **hors du dépôt**, installé sur le poste
-   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`,
-   `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572+extload`)
+   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k-ext-load/bin`) ; outils fournis :
+   `llc`, `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572+extload`)
    est écrit dans un fichier du dépôt, `tools/llvm-commit` (un seul endroit, lu par `make core68k`) ; `make core68k`
    refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère. La recette de construction est `cargo xtask llvm-m68k
    DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un accès indexé dans les deux fonctions de

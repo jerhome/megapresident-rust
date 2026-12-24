@@ -1,14 +1,19 @@
 # Point de reprise
 
-État au 2026-12-23, 22:45. À vérifier avec `git log` et `gh issue list` avant de travailler.
+État au 2026-12-24, 11:53. À vérifier avec `git log` et `gh issue list` avant de travailler.
 
 ## Fait
 
 - Palier 1 terminé : les 15 modules du cœur sont en Rust, fusionnés dans `socle` (2873f69) et validés sur OVH
-  (`make check`, `make banc68k`, `make partie68k` à 0 pixel). Part de Rust : 31,8 %. `main` n'a pas encore reçu `socle`.
+  (`make check`, `make banc68k`, `make partie68k` à 0 pixel). Part de Rust : 31,8 %. `socle` est
+  fusionné dans `main` (PR #11, CI verte).
 - `llc` épinglé corrigé de trois bugs (ADR 0007), `tools/llvm-commit` finit par `+pr233572+extload`.
 - Ticket #3 fermé : la CI (`core68k.yml`) construit le `llc` épinglé (30 min) ou le sort du cache (1 min en tout).
 - Ticket #5 fermé : `cargo xtask core68k` remplace les scripts shell de la compilation 68000.
+- Ticket #7 fermé : question posée à LLVM sur la branche 23.x (llvm/llvm-project#168485), réponse à surveiller avant le
+  2027-01-12.
+- Ticket #6 fermé : chaque poste autorisé lance le banc sur OVH (marche à suivre dans `CLAUDE.md`) ; vérifié depuis le
+  Mac, 15 modules verts en 262 s.
 - `make partie68k` et `make banc68k` accélérés (`docs/research/mesures.md`).
 
 ## Prochaine action
@@ -24,6 +29,5 @@
 
 ## Décisions qui attendent l'utilisateur
 
-- Fusionner `socle` dans `main` (la CI y reconstruira `llc` une fois, environ 30 min).
 - Signaler à LLVM le bug des chargements étendus.
 - Étape 4, premier lot (`gamesave`, `scores`, `settings`, `game_sanitize`) : demander avant de commencer.
