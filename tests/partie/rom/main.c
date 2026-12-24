@@ -6,8 +6,10 @@
 
 #ifdef PARTIE_CLOCK
 // Timing ROM (make vitesse, read by cargo xtask vitesse): duration of each turn in video lines, NTSC only.
+// In C because it is part of the driver of the reference game, which must be the same in both ROMs.
 #define SAMPLES_MAX 1600
 typedef struct { u8 game, turn; u16 whole, end_turn; } Sample;
+_Static_assert(sizeof(Sample) == 6, "layout read by cargo xtask vitesse");
 __attribute__((used)) Sample partie_samples[SAMPLES_MAX];
 __attribute__((used)) vu16 partie_sample_count;
 __attribute__((used)) vu32 partie_total_lines;

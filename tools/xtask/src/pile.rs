@@ -4,10 +4,9 @@
 //! when `main` is entered, then read back when the final screen loop is reached. The deepest byte that no longer holds
 //! the pattern is the deepest one the stack has written (interrupts included, where they happened to fire).
 
-use crate::banc68k::{EXCEPTIONS, Emulator};
+use crate::emulator::{Region, address, blastem, exceptions, launch, run_to};
 use crate::gdb::{Error, Gdb};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub const USAGE: &str = "cargo xtask pile [DOSSIER...]
@@ -33,10 +32,7 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     } else {
         args.iter().map(PathBuf::from).collect()
     };
-    let blastem = std::env::var_os("BLASTEM").map_or_else(
-        || root.join("../mega-president/tools/blastem64-0.6.2/blastem"),
-        PathBuf::from,
-    );
+    let blastem = blastem(&root)?;
     // Empty HOME: default configuration (real 68000 clock), the player's own one is neither read nor touched.
     let home = root.join("out/pile/home");
     std::fs::create_dir_all(&home).map_err(|e| format!("{}: {e}", home.display()))?;
@@ -50,7 +46,7 @@ pub fn main(args: &[String]) -> Result<bool, String> {
         let listing = std::fs::read_to_string(&listing)
             .map_err(|e| format!("{}: {e} (lancer make pile)", listing.display()))?;
         let symbols = Symbols::parse(&listing)?;
-        let (_emulator, mut gdb) = launch(&blastem, &rom, &home, "E")?;
+        let (_emulator, mut gdb) = launch(&blastem, &rom, &home, Region::Pal)?;
         let start = Instant::now();
         let m = measure(&mut gdb, &symbols).map_err(|e| format!("{}: {e}", rom.display()))?;
         println!("{} ({} s)", dir.display(), start.elapsed().as_secs());
@@ -68,49 +64,6 @@ pub fn main(args: &[String]) -> Result<bool, String> {
         println!("  marge jusqu'au tas       {:>6}", m.lowest - m.heap_end);
     }
     Ok(true)
-}
-
-/// BlastEm on `rom`, headless and at full speed, stopped at the start; `region` is `E` (PAL) or `U` (NTSC). The
-/// emulator lives as long as the first value.
-pub(crate) fn launch(
-    blastem: &Path,
-    rom: &Path,
-    home: &Path,
-    region: &str,
-) -> Result<(Emulator, Gdb), String> {
-    let mut emulator = Command::new(blastem)
-        .args(["-r", region, "-D", "-b", "1000000000"])
-        .arg(rom)
-        .env("HOME", home)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map(Emulator)
-        .map_err(|e| format!("{}: {e}", blastem.display()))?;
-    let (Some(stdin), Some(stdout)) = (emulator.0.stdin.take(), emulator.0.stdout.take()) else {
-        return Err("entrée ou sortie de BlastEm indisponible".into());
-    };
-    Ok((emulator, Gdb::new(stdin, stdout)))
-}
-
-/// Address of `name` in an `nm` listing. LTO renames functions with suffixes (`main.isra.0`).
-pub(crate) fn address(listing: &str, name: &str) -> Option<u32> {
-    listing.lines().find_map(|l| {
-        let mut fields = l.split_whitespace();
-        let address = fields.next()?;
-        let symbol = fields.next_back()?;
-        (symbol.split('.').next() == Some(name))
-            .then(|| u32::from_str_radix(address, 16).ok())?
-            .map(|a| a & 0xFF_FFFF)
-    })
-}
-
-/// Entry points of the SGDK exceptions in an `nm` listing.
-pub(crate) fn exceptions(listing: &str) -> Vec<u32> {
-    EXCEPTIONS
-        .iter()
-        .filter_map(|n| address(listing, n))
-        .collect()
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -142,25 +95,6 @@ struct Measure {
     heap_end: u32,
     /// Lowest address written by the stack.
     lowest: u32,
-}
-
-/// Runs to `target`; stopping at one of `exceptions` (breakpoints already set) is an error.
-pub(crate) fn run_to(
-    gdb: &mut Gdb,
-    exceptions: &[u32],
-    target: u32,
-    limit: Instant,
-) -> Result<(), Error> {
-    gdb.breakpoint(target)?;
-    gdb.resume(limit)?;
-    match gdb.pc()? {
-        pc if pc == target => Ok(()),
-        pc => Err(Error::Broken(if exceptions.contains(&pc) {
-            format!("68000 exception (pc {pc:06x})")
-        } else {
-            format!("unexpected stop (pc {pc:06x})")
-        })),
-    }
 }
 
 struct Heap {

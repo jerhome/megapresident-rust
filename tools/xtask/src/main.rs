@@ -2,6 +2,7 @@
 
 mod banc68k;
 mod core68k;
+mod emulator;
 mod gdb;
 mod llvm_m68k;
 mod pile;

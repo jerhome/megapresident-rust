@@ -40,7 +40,7 @@ compilation, sans `std`, sans tests dans la CI de Rust. Elle exige `-Zbuild-std`
 - **L'édition de liens est faite par SGDK** (`m68k-elf-gcc` de l'image `ghcr.io/stephane-d/sgdk`), pas par rustc :
   aucun éditeur de liens m68k à installer dans le conteneur de développement.
 - Profil de la cible : `panic = "abort"`, `opt-level = 2`, `lto = true`, `codegen-units = 1`. `"s"` jusqu'au
-    2026-12-24 : 2 réduit de 22 % la durée des tours pour 13 Ko de plus ; 3 n'apporte rien
+  2026-12-24 : 2 réduit de 22 % la durée des tours pour 13 Ko de plus ; 3 n'apporte rien
   (`docs/research/mesures.md`). Le gestionnaire de panique fait une boucle infinie sur un écran d'erreur fourni par la
   coquille.
 - L'image SGDK est épinglée par digest, au lieu de `:latest` comme dans mega-president.

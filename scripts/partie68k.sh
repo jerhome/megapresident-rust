@@ -5,7 +5,7 @@
 # until the final screen (green backdrop), captures it and compares the two captures pixel by pixel.
 # Final screen: global checksum of every game, number of turns. It is captured as soon as the backdrop is green;
 # PARTIE_MAX (seconds, default 600) is the limit, far above the usual duration (a loaded machine is slower).
-# PARTIE_BUILD_ONLY=c|hybrid|all: only builds the C ROM, the hybrid one, or both, and stops (cargo xtask pile, vitesse).
+# PARTIE_BUILD_ONLY=c|all: only builds the C ROM, or both, and stops (cargo xtask pile, vitesse).
 # PARTIE_OUT: output directory (default out/partie68k); PARTIE_FLAGS: more C flags (vitesse: -DPARTIE_CLOCK).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -44,10 +44,10 @@ capture() {
 
 mkdir -p "$OUT"
 if [ "${PARTIE_BUILD_ONLY:-}" = c ]; then stage c; build c; exit 0; fi
-if [ "${PARTIE_BUILD_ONLY:-}" != hybrid ]; then stage c; fi
+stage c
 stage hybrid "$@"
 cp "$LIB" "$OUT/hybrid/libmpcore.a"
-if [ "${PARTIE_BUILD_ONLY:-}" != hybrid ]; then build c; fi
+build c
 build hybrid "$LIBMD"
 echo "partie68k: ROMs construites ($(( $(date +%s) - start )) s)"
 [ -z "${PARTIE_BUILD_ONLY:-}" ] || exit 0

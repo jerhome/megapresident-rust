@@ -4,8 +4,8 @@
 //! samples in RAM, read here through the GDB stub of BlastEm at the final screen. The load of the machine changes how
 //! long the measure takes, not its result.
 
+use crate::emulator::{Region, address, blastem, exceptions, launch, run_to};
 use crate::gdb::Error;
-use crate::pile::{address, exceptions, launch, run_to};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -26,10 +26,7 @@ pub fn main(args: &[String]) -> Result<bool, String> {
         [c, hybrid] => [PathBuf::from(c), PathBuf::from(hybrid)],
         _ => return Err(format!("usage: {USAGE}")),
     };
-    let blastem = std::env::var_os("BLASTEM").map_or_else(
-        || root.join("../mega-president/tools/blastem64-0.6.2/blastem"),
-        PathBuf::from,
-    );
+    let blastem = blastem(&root)?;
     // Empty HOME: default configuration (real 68000 clock).
     let home = root.join("out/vitesse/home");
     std::fs::create_dir_all(&home).map_err(|e| format!("{}: {e}", home.display()))?;
@@ -110,7 +107,7 @@ fn play(blastem: &Path, dir: &Path, home: &Path) -> Result<Run, String> {
         need("partie_total_lines")?,
         need("partie_samples")?,
     );
-    let (_emulator, mut gdb) = launch(blastem, &rom, home, "U")?;
+    let (_emulator, mut gdb) = launch(blastem, &rom, home, Region::Ntsc)?;
     let mut run = || -> Result<Run, Error> {
         let exceptions = exceptions(&listing);
         for &address in &exceptions {

@@ -266,11 +266,11 @@ pub fn sim_init_zeroed(c: &mut Country, s: &SimSetup) {
 
 /// `elec_weight` (sim.c:109): shares of the votes cast, in % (sum = 100).
 pub static ELEC_WEIGHT: [u8; ELEC_COUNT as usize] = [26, 22, 12, 28, 12];
+/// For `mul16`.
+static ELEC_WEIGHT16: [i16; ELEC_COUNT as usize] = widen(ELEC_WEIGHT);
 
 // `inline(always)` below: these functions end up in tail position in their callers (e.g.
 // `sim_region_popularity`), and LLVM emits a tail call as BRA.L (68020+), see regions.rs.
-static ELEC_WEIGHT16: [i16; ELEC_COUNT as usize] = widen(ELEC_WEIGHT);
-
 /// National popularity in tenths of %: opinions weighted by `ELEC_WEIGHT` (sim.c:111-117).
 #[inline(always)]
 pub fn sim_popularity(c: &Country) -> i16 {

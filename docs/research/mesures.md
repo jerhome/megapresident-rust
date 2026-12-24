@@ -184,10 +184,12 @@ Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9ad
 
 `make vitesse` : les ROM de la partie de référence se chronomètrent elles-mêmes, en lignes vidéo émulées (NTSC, 64 µs), et
 `cargo xtask vitesse` relit les mesures en RAM. Résultat indépendant de la charge de la machine. Un « tour » va du budget
-à l'événement ; les sommes de contrôle de la partie, identiques en C et en Rust, n'y sont pas comptées. 36 parties,
-1 411 tours et 42 étapes d'élection.
+à l'événement, sans la somme de contrôle de l'état en fin de tour. Le reste du pilote (tirages, sommes des résultats
+d'actions), identique en C et en Rust, y est compté : il rapproche un peu les rapports de 100 %. 36 parties, 1 411 tours
+et 42 étapes d'élection. Le chronomètre est en C dans la ROM de test, parce qu'il fait partie du pilote de la partie, qui
+doit être le même dans les deux ROM.
 
-**L'écart de 37 % était sous-estimé** : ces sommes de contrôle le diluaient. Sur les tours seuls, il était de 60 %.
+**L'écart de 37 % était sous-estimé** : la somme de contrôle de l'état le diluait. Sur les tours seuls, il était de 60 %.
 
 | Cœur | `opt-level` | Tours, total | Tour moyen | Tour le plus lourd | `sim_end_turn`, total |
 |---|---|---|---|---|---|
@@ -207,8 +209,10 @@ Taille et pile de la ROM hybride de la partie de référence (`make pile`), calc
 | **2** | 138 372 octets | 1 572 octets | 922 octets |
 | 3 | 149 776 octets | 1 572 octets | 954 octets |
 
-- ROM du jeu avec le réglage retenu : fichier de 1 179 648 octets (2 Mo au plus), code 331 124 octets, RAM statique 7 960
-  octets (32 Ko au plus).
+- ROM du jeu : code 318 264 octets en `"s"`, **331 124 en 2**, 343 808 en 3 ; fichier de 1 048 576 octets en `"s"`,
+  1 179 648 en 2 et 3 (2 Mo au plus) ; RAM statique 7 960 octets dans les trois cas (32 Ko au plus).
+- Marge restante : hors `sim_end_turn` (actions du joueur, événement), le Rust prend encore 15,1 s contre 10,5 s en C,
+  soit 144 %. Le tour entier tient l'objectif ; c'est là qu'il faudrait chercher si un écran paraissait lent.
 - Vérifications sur OVH : `make check` vert, `make banc68k` vert (15 modules), `make partie68k` à 0 pixel.
 - Rejouer la LTO en `lto<O3>` au lieu de `lto<O2>` ne change rien (mesuré avec `opt-level = 3`).
 - Calculs adaptés, trouvés en relevant l'instruction en cours à chaque image (profil jetable, non gardé) :
@@ -218,4 +222,5 @@ Taille et pile de la ROM hybride de la partie de référence (`make pile`), calc
     appelle `__mulsi3`. Appliqué à `regions`, `opinion` et `sim_popularity` ;
   - `events_draw` : l'éligibilité de chaque événement est évaluée une fois par tirage, et non deux.
 - Le scanner refusait à tort `budget_year_close` en `opt-level` 2 : deux sauvegardes des drapeaux imbriquées, dans deux
-  registres. Il suit maintenant l'emplacement de chaque sauvegarde ; la contre-épreuve (rustc seul) reste rejetée.
+  registres. Il suit maintenant l'emplacement de chaque sauvegarde ; la contre-épreuve (rustc seul) reste rejetée,
+  avec le même nombre de cas qu'avant (165).

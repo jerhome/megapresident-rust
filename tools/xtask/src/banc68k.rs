@@ -6,6 +6,7 @@
 //! 3. The verdict is read in RAM at each tick of the ROM (one vertical interrupt out of 64: a stop costs more than
 //!    the emulation of a frame). A crash, an endless loop or an emulator that dies is a failure, never a success.
 
+use crate::emulator::{EXCEPTIONS, Region, blastem, launch};
 use crate::gdb::{Error, Gdb};
 use crate::report::{
     ByteDiff, GREEN, MAGIC, MAX_DIFFS, MODULES, NAMES, OUT_FLAG, RED, REPORT_SIZE, Report,
@@ -13,7 +14,7 @@ use crate::report::{
 };
 use std::mem::offset_of;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -22,20 +23,6 @@ pub const USAGE: &str = "cargo xtask banc68k [--lib LIBMPCORE.a | --rom ROM.bin]
       LIBMPCORE.a : bibliothèque testée (défaut out/libmpcore.a, faite par make core68k)
       ROM.bin : rejoue une ROM du banc déjà construite (ROM.sym à côté), sans rien compiler
       environnement : LLC (llc épinglé), REF_DIR (défaut out/ref), BLASTEM, BANC_TIMEOUT (secondes par module, 300)";
-
-/// Exception entry points of the SGDK boot code: reaching one is a crash.
-pub(crate) const EXCEPTIONS: [&str; 10] = [
-    "_Bus_Error",
-    "_Address_Error",
-    "_Illegal_Instruction",
-    "_Zero_Divide",
-    "_Chk_Instruction",
-    "_Trapv_Instruction",
-    "_Privilege_Violation",
-    "_Line_1010_Emulation",
-    "_Line_1111_Emulation",
-    "_Error_Exception",
-];
 
 /// 68000 at the master clock instead of a seventh of it: same instructions, but far fewer video lines and sound
 /// samples to emulate for the same work (3 to 5 times faster). BlastEm has no option for it, only this file.
@@ -98,13 +85,7 @@ pub fn main(args: &[String]) -> Result<bool, String> {
     let options = options(args)?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = root.canonicalize().map_err(|e| e.to_string())?;
-    let blastem = std::env::var_os("BLASTEM").map_or_else(
-        || root.join("../mega-president/tools/blastem64-0.6.2/blastem"),
-        PathBuf::from,
-    );
-    if !blastem.is_file() {
-        return Err(format!("BlastEm introuvable : {}", blastem.display()));
-    }
+    let blastem = blastem(&root)?;
     let timeout = match std::env::var("BANC_TIMEOUT") {
         Ok(s) => s
             .parse()
@@ -348,16 +329,6 @@ enum Outcome {
     Lost(Error),
 }
 
-/// Kills the emulator in every case.
-pub(crate) struct Emulator(pub(crate) Child);
-
-impl Drop for Emulator {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
-
 fn play(
     blastem: &Path,
     rom: &Path,
@@ -366,20 +337,7 @@ fn play(
     module: usize,
     timeout: Duration,
 ) -> Result<Outcome, String> {
-    let mut emulator = Command::new(blastem)
-        // Headless, no speed limit; the frame count is only a far limit, `timeout` rules.
-        .args(["-r", "E", "-D", "-b", "1000000000"])
-        .arg(rom)
-        .env("HOME", home)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .map(Emulator)
-        .map_err(|e| format!("{}: {e}", blastem.display()))?;
-    let (Some(stdin), Some(stdout)) = (emulator.0.stdin.take(), emulator.0.stdout.take()) else {
-        return Err("entrée ou sortie de BlastEm indisponible".into());
-    };
-    let mut gdb = Gdb::new(stdin, stdout);
+    let (_emulator, mut gdb) = launch(blastem, rom, home, Region::Pal)?;
     Ok(watch(&mut gdb, symbols, module, timeout).unwrap_or_else(Outcome::Lost))
 }
 
