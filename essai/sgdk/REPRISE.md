@@ -40,3 +40,12 @@ copier). `--provisoire` avant la commande accepte un autre `llc`. Lancer `genere
 - Un argument `u16` déclaré `u32` ne se voit pas à l'exécution (emplacement de 4 octets) : seul le contrôle le voit.
 - `verifier` après `contre-epreuve` était rouge à tort : Cargo reprenait le `sgdk-sys` de la copie fautive. Le pilote
   nettoie maintenant les deux crates avant chaque construction.
+
+## Étape B : découpage proposé (pas encore accepté par l'utilisateur)
+
+1. Un agent prépare le socle : crate avec trois modules vides, déclarations C communes (`sfx`, `ui`, `scr_kit`,
+   `strbuf`), ROM hybride et gel d'image dans `pilote`. Il essaie d'abord de lier une deuxième bibliothèque Rust à côté
+   de `libmpcore.a` : risque de symboles en double, non vérifié.
+2. Trois traducteurs en parallèle, un worktree et un fichier chacun : `ui/input.c`, `ui/ui_text.c`,
+   `screens/scr_help.c`. Seul l'agent du socle modifie `lib.rs` et `sgdk-sys`.
+3. Vérification et relecture de l'ensemble. Mesures en temps émulé ; une partie des compilations sur OVH.
