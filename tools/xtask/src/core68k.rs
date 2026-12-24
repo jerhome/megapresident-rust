@@ -2,7 +2,7 @@
 //!
 //!  - llc given (path of an up-to-date llc, M68k, with the fix of LLVM #152816): rustc stops after the fat-LTO input
 //!    (`-C save-temps` keeps the merged module `lto.after-restriction.bc`), opt runs the same LTO pipeline rustc would
-//!    (`lto<O2>`; the functions carry optsize), the given llc makes the object. With rustc's own llc (23.1.6) this
+//!    (`lto<O2>`, as for opt-level 2), the given llc makes the object. With rustc's own llc (23.1.6) this
 //!    chain gives a byte-identical object (measured 2026-12-20, 6 528 bytes). The object holds only code reachable
 //!    from the exports: no compiler_builtins, no unused core, so nothing to strip.
 //!  - no llc, or an empty one: rustc alone (rustc's LLVM, with the CCR bug), then `strip_builtins`. Kept for the

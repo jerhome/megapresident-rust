@@ -44,8 +44,8 @@ Banc 68000 jetable du diagnostic (référence C de `effects` renommée `ref_*` c
    correctifs `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572, non fusionné au 2026-12-22 : registre
    d'indice des tableaux locaux perdu) et `tools/llvm/m68k-extending-load.patch` (chargements étendus), cible M68k
    seule, `Release` avec assertions activées. Construit **hors du dépôt**, installé sur le poste
-   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k/bin`) ; outils fournis : `llc`,
-   `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572+extload`)
+   (`~/.local/opt/llvm-m68k/bin`, défaut de `LLC`) et sur OVH (`~/other/opt/llvm-m68k-ext-load/bin`) ; outils fournis :
+   `llc`, `llvm-dis`, `llvm-objdump`, `llvm-as`, et un fichier `LLVM_COMMIT`. Le commit attendu (`<sha>+pr233572+extload`)
    est écrit dans un fichier du dépôt, `tools/llvm-commit` (un seul endroit, lu par `make core68k`) ; `make core68k`
    refuse un `llc` dont `LLVM_COMMIT` est absent ou diffère. La recette de construction est `cargo xtask llvm-m68k
    DOSSIER` : elle n'écrit `LLVM_COMMIT` que si `llc` garde un accès indexé dans les deux fonctions de
@@ -172,8 +172,8 @@ produite par la génération de code de la nightly actuelle rend `effects` **rou
 - **Attendre LLVM 24 dans Rust** : bloque le palier 1 pendant des mois.
 - **Garder le C pour les modules touchés** : le bug touche tout code Rust compilé pour le 68000 ; le cap « Rust
   maximal » tomberait.
-- **Demander le rétroportage à `rust-lang/llvm-project`** : non décidé, rien n'est publié sans l'accord de
-  l'utilisateur (`docs/questions-ouvertes.md`). Il n'empêche pas cette décision et pourrait l'abréger.
+- **Demander le rétroportage à `rust-lang/llvm-project`** : écarté le 2026-12-24 (ticket #7). Une simple question sur la
+  branche 23.x de LLVM a été posée en commentaire de llvm/llvm-project#168485 ; la décision ci-dessus n'en dépend pas.
 
 ## Conséquences
 

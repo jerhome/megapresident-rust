@@ -359,6 +359,7 @@ void partie_play(u16 index, PartieResult *res, PartieEmit emit)
             ElectionResult er;
             u8 theme = pick(&d, THEME_COUNT);
             u8 k;
+            partie_clock(index, CLOCK_START);
             for (k = 0; k < THEME_COUNT; k++) note(&d, (u32)(s32)sim_theme_bonus(&c, k, pick(&d, ELEC_COUNT)));
             sim_set_theme(&c, theme);
             note(&d, (u32)(s32)sim_campaign_popularity(&c));
@@ -367,26 +368,33 @@ void partie_play(u16 index, PartieResult *res, PartieEmit emit)
             note_obj(&d, &er, sizeof er);
             res->reelected = er.elected;
             note(&d, sim_mandate_score(&c, er.elected));
+            partie_clock(index, CLOCK_STOP);
             trace(&d, "elec", &c, 0);
             if (!er.elected) break;
             {
                 LegislativeResult lr;
                 zero(&lr, sizeof lr);
+                partie_clock(index, CLOCK_START);
                 sim_start_second_mandate(&c, &lr);
+                partie_clock(index, CLOCK_STOP);
                 note_obj(&d, &lr, sizeof lr);
             }
             trace(&d, "mand2", &c, 0);
             continue;
         }
+        partie_clock(index, CLOCK_START);
         act_budget(&d, &c);
         act_laws(&d, &c);
         act_misc(&d, &c);
         probe(&d, &c);
         zero(&rep, sizeof rep);
+        partie_clock(index, CLOCK_END_TURN);
         sim_end_turn(&c, &rep);
+        partie_clock(index, CLOCK_TURN_ENDED);
         d.turn_no++;
         act_defend(&d, &c);
         if (!sim_game_over(&c) && !sim_mandate_over(&c)) act_event(&d, &c);
+        partie_clock(index, CLOCK_STOP);
         d.h = hash_bytes(d.h, &c, (u16)sizeof c);
         d.h = hash_bytes(d.h, &rep, (u16)sizeof rep);
         trace(&d, "turn", &c, &rep);

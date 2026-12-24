@@ -21,9 +21,10 @@ pub const REG_CORSE: u8 = 12;
 pub const REG_END: u8 = 13;
 const _: () = assert!(REG_END as usize == REG_COUNT);
 
-const SENS_REF: i32 = 3;
+const SENS_REF: i16 = 3;
 const SENS_DIV: i32 = 50;
-const UNEMP_REF: i32 = 750;
+const PILLAR_REF: i16 = 500;
+const UNEMP_REF: i16 = 750;
 const GAP_MAX: i16 = 100;
 
 /// Fixed profile of a region (`RegionProfile`, regions.h), 14 bytes on the 68000.
@@ -70,6 +71,62 @@ pub static REGION_PROFILES: [RegionProfile; REG_COUNT] = [
     rp([25, 21, 12, 31, 11], [3, 4, 2, 1, 7, 2], 4, 520), // PACA
     rp([30, 20, 8, 32, 10], [4, 2, 0, 1, 5, 0], 3, 35),  // Corse
 ];
+
+/// `(sensitivity - SENS_REF) * (value - reference)`, kept as `factor * value - offset` for [`mul16`].
+#[derive(Clone, Copy)]
+struct Term {
+    factor: i16,
+    offset: i16,
+}
+
+impl Term {
+    const fn new(sens: u8, reference: i16) -> Self {
+        let factor = sens as i16 - SENS_REF;
+        Term {
+            factor,
+            offset: factor * reference,
+        }
+    }
+
+    /// Contribution to the gap of a region. Many regions have the reference sensitivity: no division for them.
+    #[inline(always)]
+    fn gap(self, value: i16) -> i32 {
+        if self.factor == 0 {
+            return 0;
+        }
+        (mul16(self.factor, value) - self.offset as i32) / SENS_DIV
+    }
+}
+
+/// What the calculations of a region read from its profile.
+struct Factors {
+    weight: [i16; ELEC_COUNT as usize],
+    pillars: [Term; PIL_TOTAL as usize],
+    unemp: Term,
+}
+
+/// Computed from `REGION_PROFILES` at compile time.
+static FACTORS: [Factors; REG_COUNT] = {
+    const EMPTY: Factors = Factors {
+        weight: [0; ELEC_COUNT as usize],
+        pillars: [Term::new(0, 0); PIL_TOTAL as usize],
+        unemp: Term::new(0, 0),
+    };
+    let mut all = [EMPTY; REG_COUNT];
+    let mut r = 0;
+    while r < REG_COUNT {
+        let p = &REGION_PROFILES[r];
+        all[r].weight = widen(p.weight);
+        let mut i = 0;
+        while i < PIL_TOTAL as usize {
+            all[r].pillars[i] = Term::new(p.sens[i], PILLAR_REF);
+            i += 1;
+        }
+        all[r].unemp = Term::new(p.sens_unemp, UNEMP_REF);
+        r += 1;
+    }
+    all
+};
 
 /// Effect of an adopted law on a region (`RegionLaw`, regions.c): (law, region, delta).
 type RegionLaw = (u8, u8, i8);
@@ -121,16 +178,27 @@ pub fn sim_region_gap_target(c: &Country, r: u8) -> i16 {
     if r as usize >= REG_COUNT {
         return 0;
     }
-    let p = &REGION_PROFILES[r as usize];
-    let mut g: i32 = 0;
-    for i in 0..PIL_TOTAL as usize {
-        g += (p.sens[i] as i32 - SENS_REF) * (c.pillars[i] as i32 - 500) / SENS_DIV;
-    }
-    g -= (p.sens_unemp as i32 - SENS_REF) * (c.unemployment as i32 - UNEMP_REF) / SENS_DIV;
+    let r = r as usize;
+    gap_target(c, &FACTORS[r], law_gaps(c)[r])
+}
+
+/// Sum of the effects of the adopted laws on every region, in one pass over `REGION_LAWS`.
+fn law_gaps(c: &Country) -> [i16; REG_COUNT] {
+    let mut gaps = [0; REG_COUNT];
     for &(law, region, delta) in REGION_LAWS.iter() {
-        if region == r && law_is_adopted(c, law) != 0 {
-            g += delta as i32;
+        if law_is_adopted(c, law) != 0
+            && let Some(g) = gaps.get_mut(region as usize)
+        {
+            *g += delta as i16;
         }
+    }
+    gaps
+}
+
+fn gap_target(c: &Country, f: &Factors, laws: i16) -> i16 {
+    let mut g = laws as i32 - f.unemp.gap(c.unemployment);
+    for (term, &pillar) in f.pillars.iter().zip(&c.pillars) {
+        g += term.gap(pillar);
     }
     sim_clamp(g, -GAP_MAX, GAP_MAX)
 }
@@ -141,10 +209,9 @@ pub fn sim_region_popularity(c: &Country, r: u8) -> i16 {
     if r as usize >= REG_COUNT {
         return sim_popularity(c);
     }
-    let p = &REGION_PROFILES[r as usize];
     let mut v: i32 = 0;
-    for e in 0..ELEC_COUNT as usize {
-        v += p.weight[e] as i32 * c.opinion[e] as i32;
+    for (&w, &o) in FACTORS[r as usize].weight.iter().zip(&c.opinion) {
+        v += mul16(w, o);
     }
     v = (v + 50) / 100 + c.region_gap[r as usize] as i32;
     sim_clamp(v, OPINION_MIN, OPINION_MAX)
@@ -155,8 +222,9 @@ pub fn sim_region_popularity(c: &Country, r: u8) -> i16 {
 /// Sets every gap to its target (regions.c:90-95).
 #[inline(always)]
 pub fn sim_region_init(c: &mut Country) {
+    let laws = law_gaps(c);
     for r in 0..REG_COUNT {
-        c.region_gap[r] = sim_region_gap_target(c, r as u8) as i8;
+        c.region_gap[r] = gap_target(c, &FACTORS[r], laws[r]) as i8;
     }
 }
 
@@ -166,8 +234,9 @@ pub fn sim_region_update(c: &mut Country) {
     // Fills 1/6 of the gap per quarter, rounded to nearest. Like the C, a zero divisor
     // (turns_per_year == 0) is a division by zero (trap on the 68000, panic here).
     let div = (c.turns_per_year as i32 * 3 / 2) as i16;
+    let laws = law_gaps(c);
     for r in 0..REG_COUNT {
-        let mut d = (sim_region_gap_target(c, r as u8) as i32 - c.region_gap[r] as i32) as i16;
+        let mut d = (gap_target(c, &FACTORS[r], laws[r]) as i32 - c.region_gap[r] as i32) as i16;
         let div32 = div as i32;
         let half = if d >= 0 { div32 / 2 } else { -(div32 / 2) };
         d = ((d as i32 + half) / div32) as i16;

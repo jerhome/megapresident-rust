@@ -97,6 +97,9 @@ Rust et ROM (Makefile racine ; la ROM exige Docker, les captures Xvfb et BlastEm
 - `make partie` : partie de référence PC (`tests/partie/`, 36 parties, 1 411 tours) en 100 % C puis en hybride ;
   traces identiques exigées. Dans `check`.
 - `make partie68k` : mêmes parties dans deux ROM (C, hybride), écrans finaux comparés pixel à pixel (~2 min).
+- `make vitesse` : durée émulée de chaque tour de la partie de référence, ROM C et hybride (total, moyenne, tour le plus
+  lourd, `sim_end_turn` seul). Indépendante de la charge de la machine. Objectif : 125 % du C au plus. À relancer après
+  un changement du cœur ou de `llc`.
 - `make banc68k` : banc différentiel par module sur le 68000 émulé (ADR 0007, `crates/mp-bench68k`, pilote
   `cargo xtask banc68k [--lib LIB.a] [MODULE…]`) : référence C contre `out/libmpcore.a`, verdict lu en RAM dans BlastEm
   sans écran. Ajouter un module : `symbols.txt`, `src/cases/<module>.rs`, `src/cases/mod.rs`.
@@ -110,11 +113,22 @@ Une hypothèse sur la chaîne d'outils se mesure ; les mesures vont dans `docs/r
 
 `llc` épinglé (ADR 0007) : LLVM main `a3d24e4a4eb6` (24.0.0git), cible M68k seule, assertions, fichier `LLVM_COMMIT` à
 côté. Hors du dépôt : `~/.local/opt/llvm-m68k/bin` sur le poste (valeur par défaut de `LLC`),
-`~/other/opt/llvm-m68k/bin` sur OVH (`LLC` fourni par la fiche ovh-other). Recompilation : `cargo xtask llvm-m68k
+`~/other/opt/llvm-m68k-ext-load/bin` sur OVH (à passer dans `LLC`, voir ci-dessous). Recompilation : `cargo xtask llvm-m68k
 DOSSIER` (~1 h à 1 h 30), qui applique `tools/llvm/m68k-frame-index.patch` (llvm/llvm-project#233572) et
 `tools/llvm/m68k-extending-load.patch` ; `--check LLC` contrôle un `llc` déjà construit. Commit attendu :
 `tools/llvm-commit` (`<sha>+pr233572+extload`) ; `make core68k` refuse un `LLVM_COMMIT` absent ou différent, et échoue
 si le défaut de `LLC` est introuvable (`LLC=` vide reste la contre-épreuve).
+
+Sur OVH, depuis n'importe quel poste autorisé (accès et règles : `../agents-home/docs/ovh.md`) : copier les fichiers
+suivis (`git ls-files -z | rsync -a --from0 --files-from=- ./ <OVH>:src/<copie>/`, une copie par ticket et par poste),
+puis, dans la copie, en tâche détachée :
+
+```bash
+. ~/other/env.sh
+export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock SGDK_DOCKER_USER=0:0
+export PATH="$HOME/other/opt/mp-tools/bin:$PATH"
+nice -n 10 make banc68k LLC=$HOME/other/opt/llvm-m68k-ext-load/bin/llc   # ou core68k, partie68k
+```
 
 ## Agent skills
 

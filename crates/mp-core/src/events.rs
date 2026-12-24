@@ -168,8 +168,11 @@ pub fn events_draw(defs: &EventDefs, c: &mut Country) -> i16 {
     }
 
     let mut total: u16 = 0;
-    for (i, e) in (0..EVT_COUNT).zip(defs) {
-        if events_eligible(defs, c, i) != 0 {
+    // The draw below does not change what is eligible: each condition is evaluated once.
+    let mut eligible = [false; EVT_COUNT as usize];
+    for ((i, e), ok) in (0..EVT_COUNT).zip(defs).zip(&mut eligible) {
+        *ok = events_eligible(defs, c, i) != 0;
+        if *ok {
             total = total.wrapping_add(e.weight as u16);
         }
     }
@@ -178,8 +181,8 @@ pub fn events_draw(defs: &EventDefs, c: &mut Country) -> i16 {
     }
 
     let mut pick = c.rng.below(total);
-    for (i, e) in (0..EVT_COUNT).zip(defs) {
-        if events_eligible(defs, c, i) == 0 {
+    for ((i, e), ok) in (0..EVT_COUNT).zip(defs).zip(eligible) {
+        if !ok {
             continue;
         }
         if pick < e.weight as u16 {

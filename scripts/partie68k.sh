@@ -5,11 +5,12 @@
 # until the final screen (green backdrop), captures it and compares the two captures pixel by pixel.
 # Final screen: global checksum of every game, number of turns. It is captured as soon as the backdrop is green;
 # PARTIE_MAX (seconds, default 600) is the limit, far above the usual duration (a loaded machine is slower).
-# PARTIE_BUILD_ONLY=c|all: only builds the C ROM, or both, and stops (cargo xtask pile).
+# PARTIE_BUILD_ONLY=c|all: only builds the C ROM, or both, and stops (cargo xtask pile, vitesse).
+# PARTIE_OUT: output directory (default out/partie68k); PARTIE_FLAGS: more C flags (vitesse: -DPARTIE_CLOCK).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 REF=$(realpath "$1"); LIB=$(realpath "$2"); LIBMD=$3; shift 3
-OUT=$ROOT/out/partie68k
+OUT=${PARTIE_OUT:-$ROOT/out/partie68k}
 MAX=${PARTIE_MAX:-600}
 start=$(date +%s)
 
@@ -27,6 +28,7 @@ build() {  # build NAME [LIBMD]
   rm -rf "$d/out/src" "$d/out/rom.out" "$d/out/rom.bin"
   local args=(-f /sgdk/makefile.gen release)
   [ -z "${1:-}" ] || args+=("LIBMD=$1")
+  [ -z "${PARTIE_FLAGS:-}" ] || args+=("EXTRA_FLAGS=$PARTIE_FLAGS")
   docker run --rm "${DOCKER_USER_ARGS[@]}" -e HOME=/tmp -v "$d":/src --entrypoint make "$SGDK_IMAGE" "${args[@]}" \
     >"$d/out/build.log" 2>&1 || { tail -30 "$d/out/build.log" >&2; exit 1; }
   cp "$d/out/rom.bin" "$OUT/$name.bin"

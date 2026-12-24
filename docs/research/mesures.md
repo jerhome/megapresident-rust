@@ -179,3 +179,48 @@ Sur OVH, partagé avec une compilation de LLVM, cœur entier (15 modules, 3cb9ad
   `make partie68k` (0 pixel) verts, 253 s ensemble avec `make -j3`, compilation à froid comprise.
 - Pile maximale (`make pile`, 3cb9adb) : 882 octets en hybride, 1 042 en C, pour une réserve de 2 048.
 - Part de Rust (`cargo xtask ratio`) : 10,4 % avant la fusion du cœur, 31,8 % après.
+
+## Vitesse du cœur (2026-12-24, ticket #10)
+
+`make vitesse` : les ROM de la partie de référence se chronomètrent elles-mêmes, en lignes vidéo émulées (NTSC, 64 µs), et
+`cargo xtask vitesse` relit les mesures en RAM. Résultat indépendant de la charge de la machine. Un « tour » va du budget
+à l'événement, sans la somme de contrôle de l'état en fin de tour. Le reste du pilote (tirages, sommes des résultats
+d'actions), identique en C et en Rust, y est compté : il rapproche un peu les rapports de 100 %. 36 parties, 1 411 tours
+et 42 étapes d'élection. Le chronomètre est en C dans la ROM de test, parce qu'il fait partie du pilote de la partie, qui
+doit être le même dans les deux ROM.
+
+**L'écart de 37 % était sous-estimé** : la somme de contrôle de l'état le diluait. Sur les tours seuls, il était de 60 %.
+
+| Cœur | `opt-level` | Tours, total | Tour moyen | Tour le plus lourd | `sim_end_turn`, total |
+|---|---|---|---|---|---|
+| C (GCC, `-O3`) | | 48,7 s | 33,5 ms | 49,6 ms | 38,2 s |
+| Rust, avant | `"s"` | 77,8 s (160 %) | 53,6 ms | 81,3 ms (164 %) | 55,4 s (145 %) |
+| Rust, avant | 2 | 63,3 s (130 %) | 43,6 ms | 62,1 ms (125 %) | 47,6 s (125 %) |
+| Rust, avant | 3 | 63,3 s (130 %) | 43,5 ms | 61,8 ms (125 %) | 47,6 s (125 %) |
+| Rust, calculs adaptés | `"s"` | 68,7 s (141 %) | 47,3 ms | 72,4 ms (146 %) | 48,2 s (126 %) |
+| **Rust, calculs adaptés** | **2** | **53,3 s (110 %)** | **36,7 ms** | **55,5 ms (112 %)** | **38,2 s (100 %)** |
+| Rust, calculs adaptés | 3 | 53,5 s (110 %) | 36,8 ms | 55,6 ms (112 %) | 38,4 s (100 %) |
+
+Taille et pile de la ROM hybride de la partie de référence (`make pile`), calculs adaptés :
+
+| `opt-level` | Code (`_etext`) | RAM statique | Pile maximale (réserve : 2 048) |
+|---|---|---|---|
+| `"s"` | 125 000 octets | 1 572 octets | 890 octets |
+| **2** | 138 372 octets | 1 572 octets | 922 octets |
+| 3 | 149 776 octets | 1 572 octets | 954 octets |
+
+- ROM du jeu : code 318 264 octets en `"s"`, **331 124 en 2**, 343 808 en 3 ; fichier de 1 048 576 octets en `"s"`,
+  1 179 648 en 2 et 3 (2 Mo au plus) ; RAM statique 7 960 octets dans les trois cas (32 Ko au plus).
+- Marge restante : hors `sim_end_turn` (actions du joueur, événement), le Rust prend encore 15,1 s contre 10,5 s en C,
+  soit 144 %. Le tour entier tient l'objectif ; c'est là qu'il faudrait chercher si un écran paraissait lent.
+- Vérifications sur OVH : `make check` vert, `make banc68k` vert (15 modules), `make partie68k` à 0 pixel.
+- Rejouer la LTO en `lto<O3>` au lieu de `lto<O2>` ne change rien (mesuré avec `opt-level = 3`).
+- Calculs adaptés, trouvés en relevant l'instruction en cours à chaque image (profil jetable, non gardé) :
+  - `regions` : la table des lois est lue une fois par tour, et non une fois par région ; pas de division pour une
+    sensibilité neutre ;
+  - `mul16` (`sim_state.rs`) : LLVM n'emploie `MULS` que si les deux facteurs sont visiblement des `i16` ; sinon il
+    appelle `__mulsi3`. Appliqué à `regions`, `opinion` et `sim_popularity` ;
+  - `events_draw` : l'éligibilité de chaque événement est évaluée une fois par tirage, et non deux.
+- Le scanner refusait à tort `budget_year_close` en `opt-level` 2 : deux sauvegardes des drapeaux imbriquées, dans deux
+  registres. Il suit maintenant l'emplacement de chaque sauvegarde ; la contre-épreuve (rustc seul) reste rejetée,
+  avec le même nombre de cas qu'avant (165).
